@@ -4,9 +4,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.models import User
 from django.contrib import messages
-from rest_framework_simplejwt.tokens import RefreshToken
-from django.http import JsonResponse
-from external.decorator.jwt_decorator import jwt_required
+from external.decorator.login_required import login_required_with_message
 
 
 def login_view(request):
@@ -36,8 +34,8 @@ def login_view(request):
 #     return render(request, 'home.html')
 
 # views.py
-
-@login_required
+@login_required_with_message
+# @login_required_with_message
 def protected_view(request):
     return render(request, 'protected_page.html')
 
