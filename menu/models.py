@@ -1,0 +1,32 @@
+from django.db import models
+from project.models import Project
+from abstract.base_model import BaseModel
+from external.enums import MenuStatus
+from django.utils.text import slugify
+
+class Menu(BaseModel):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, blank=True, null=True)
+    menu_title = models.CharField(max_length=255, blank=True, null=True)
+    menu_slug = models.SlugField(max_length=255, unique=True, blank=True, null=True)
+    status = models.CharField(max_length=255, blank=True, null=True, choices=MenuStatus.choices())
+
+    def save(self, *args, **kwargs):
+        if not self.menu_slug:  # Generate the slug if it doesn't exist
+            # Customize the slug based on 'description' (e.g., using the first 10 words)
+            menu_title = str(self.menu_title)
+            menu_title = menu_title.lower().split()
+            base_slug = "_".join(menu_title)   # Get a portion of the description
+            menu_slug = slugify(base_slug)  # Generate the slug from that portion
+
+            # Add any custom modifications if needed, e.g., converting to lowercase, removing unwanted characters
+            self.menu_slug = menu_slug
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.menu_title
+
+    class Meta:
+        db_table = 'menu'
+        ordering = ['menu_title']
+        verbose_name = 'Menu'
