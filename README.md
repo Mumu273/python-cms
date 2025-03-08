@@ -5,7 +5,7 @@ Django Boilerplate is a **production-ready** Django project template pre-configu
 ## Features
 
 - **Pre-installed Libraries**:
-  - **Django REST Framework** (`rest_framework`): Build powerful APIs with ease.
+  - **Django 
   - **CORS Headers** (`corsheaders`): Handle Cross-Origin Resource Sharing in your APIs.
   - **DRF Spectacular** (`drf_spectacular`): Automatic and customizable API documentation.
   - **JWT Authentication** (`rest_framework_simplejwt.token_blacklist`): Secure user authentication with JWT tokens.
