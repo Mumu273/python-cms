@@ -2,7 +2,7 @@
 .idea/
 
 
-*.txt
+#*.txt
 # Virtual environment
 venv/
 
