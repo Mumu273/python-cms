@@ -8,7 +8,8 @@ from external.swagger.swagger import (
 from core import settings
 from django.urls import path, include
 from django.conf.urls.static import static
-from renderer.views import render_index_page
+from django.views.generic.base import RedirectView
+from django.contrib.auth import views as auth_views
 
 # Swagger Urls
 swagger_urlpatterns = [
@@ -30,11 +31,15 @@ api_urlpatterns = []
 # Django Ckeditor 5 urls
 ckeditor_urlpatterns = [path("ckeditor5/", include("django_ckeditor_5.urls"))]
 
+accounts_urlpatterns = [
+    path('accounts/login/', RedirectView.as_view(pattern_name='login', permanent=True)),
+]
+
 urlpatterns = (
-    [
-        path("", render_index_page, name="home_page"),
+   [
         path("admin/", admin.site.urls),
-        path("authentication/", include('authentication.urls'))
+        # Include authentication URLs
+        path("", include('authentication.urls')),
     ]
     + swagger_urlpatterns
     + api_urlpatterns
