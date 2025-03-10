@@ -31,9 +31,9 @@ api_urlpatterns = []
 # Django Ckeditor 5 urls
 ckeditor_urlpatterns = [path("ckeditor5/", include("django_ckeditor_5.urls"))]
 
-# accounts_urlpatterns = [
-#     path('login', RedirectView.as_view(pattern_name='login', permanent=True)),
-# ]
+accounts_urlpatterns = [
+    path('login', RedirectView.as_view(pattern_name='login', permanent=True)),
+]
 
 urlpatterns = (
    [
