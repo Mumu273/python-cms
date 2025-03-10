@@ -1,48 +1,45 @@
-# views.py
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login
-from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from external.decorator.login_required import login_required_with_message
-
+from django.contrib.auth.models import User
 
 def login_view(request):
+    """User login view that serves as the home page."""
+    # If user is already authenticated, redirect to dashboard
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    
     if request.method == 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
-
-        if not User.objects.filter(username=username).exists():
-            messages.error(request, "User does not exist.")
-            return redirect('/login/')
-
-        # Authenticate user using Django's authenticate method
-        user = authenticate(username=username, password=password)
-
-        if user is None:
-            messages.error(request, 'Invalid password')
-            return redirect('/login/')
-
-        else:
+        user = authenticate(request, username=username, password=password)
+        
+        if user is not None:
             login(request, user)
-            return redirect('protected_view')
+            messages.success(request, f'Welcome back, {username}!')
+            return redirect('dashboard')
+        else:
+            messages.error(request, 'Invalid username or password.')
+    
+    return render(request, 'auth/login.html')
 
-    return render(request, 'login.html')
+@login_required
+def dashboard(request):
+    """User dashboard view."""
+    return render(request, 'dashboard/index.html')
+
+@login_required
+def profile(request):
+    """User profile view."""
+    return render(request, 'dashboard/profile/view.html')
 
 
-# def home(request):
-#     return render(request, 'home.html')
 
-# views.py
-@login_required_with_message
-# @login_required_with_message
-def protected_view(request):
-    return render(request, 'protected_page.html')
-
-
-# views.py
 def logout_view(request):
-    response = redirect('login')  # Or to another page
-    response.delete_cookie('access_token')
-    return response
-
+    """
+    Custom logout view that logs out the user and redirects to the login page.
+    """
+    logout(request)
+    messages.success(request, 'You have been successfully logged out.')
+    return redirect('/')

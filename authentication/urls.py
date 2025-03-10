@@ -1,10 +1,17 @@
-# urls.py
 from django.urls import path
 from . import views
 
+
 urlpatterns = [
+    # Login as home page
+    path('', views.login_view, name='home'),
+    
+    # Authentication URLs
     path('login/', views.login_view, name='login'),
-    # path('home/', views.home, name='home'),
-    path('logout/', views.logout_view, name='logout'),
-    path('protected/', views.protected_view, name='protected_view')
+    path('logout/', views.logout_view, name='logout'),  # CHANGED THIS LINE - pointing to logout_view
+    
+    # User dashboard
+    path('dashboard/', views.dashboard, name='dashboard'),
+    
+  
 ]
