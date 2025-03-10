@@ -5,6 +5,7 @@
 #*.txt
 # Virtual environment
 venv/
+env
 
 # Django migrations
 #*/migrations/
