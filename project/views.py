@@ -4,7 +4,7 @@ from django.contrib import messages
 from .models import Project
 
 
-# @login_required
+@login_required
 def project_list_view(request):
     project_qs = Project.objects.all()
     context = {"project": project_qs}
