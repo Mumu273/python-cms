@@ -27,7 +27,12 @@
       <!-- Top Bar -->
       {% include 'partials/header.html' %}
       <!-- Main Content -->
-      <div class="main-content">{% block content %}{% endblock %}</div>
+      <div class="main-content">
+        <!-- Include alerts partial -->
+        {% include 'partials/alerts.html' %}
+        
+        {% block content %}{% endblock %}
+      </div>
     </div>
 
     <!-- Bootstrap Bundle with Popper -->
