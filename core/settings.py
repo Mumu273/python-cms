@@ -163,6 +163,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Custom User model
 # AUTH_USER_MODEL = ""
 AUTH_USER_MODEL = 'auth.User'
+LOGIN_URL = '/login/'
 
 
 # File upload settings
