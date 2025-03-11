@@ -1,45 +1,37 @@
-<!-- Top Navigation -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
-  <div class="container-fluid">
-    <button id="sidebarCollapse" class="navbar-toggler" type="button">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <a class="navbar-brand" href="{% url 'dashboard' %}">btSmd</a>
-    <button
-      class="navbar-toggler"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navbarSupportedContent"
-    >
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            href="#"
-            id="navbarDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-          >
-            <i class="fas fa-user-circle"></i> {{ user.username }}
-          </a>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li>
-              <a class="dropdown-item" href=""
-                ><i class="fas fa-user me-2"></i>Profile</a
-              >
-            </li>
-            <li><hr class="dropdown-divider" /></li>
-            <li>
-              <a class="dropdown-item" href="{% url 'logout' %}"
-                ><i class="fas fa-sign-out-alt me-2"></i>Logout</a
-              >
-            </li>
-          </ul>
-        </li>
-      </ul>
+{% load static %}
+<div class="topbar">
+  <div class="search-box">
+    <i class="fas fa-search text-muted me-2"></i>
+    <input type="text" placeholder="Type to search..." />
+  </div>
+
+  <div class="user-info">
+    <div class="form-check form-switch me-3">
+      <input class="form-check-input" type="checkbox" id="darkModeSwitch" />
+    </div>
+
+    <div class="notification-icon">
+      <i class="far fa-bell"></i>
+      <span class="badge bg-danger rounded-circle">1</span>
+    </div>
+
+    <div class="notification-icon">
+      <i class="far fa-comment"></i>
+    </div>
+
+    <div class="d-flex align-items-center">
+      <div class="me-2">
+        <div class="fw-bold">Thomas Anree</div>
+        <div class="text-muted small">UI Designer</div>
+      </div>
+      <div class="user-avatar">
+        <img
+          src="{% static 'assets/images/use_img.svg' %}"
+          alt="User Avatar"
+          class="img-fluid"
+        />
+      </div>
+      <i class="fas fa-chevron-down ms-2 text-muted"></i>
     </div>
   </div>
-</nav>
+</div>
