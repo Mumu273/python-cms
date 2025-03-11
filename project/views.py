@@ -7,8 +7,9 @@ from .models import Project
 # @login_required
 def project_list_view(request):
     project_qs = Project.objects.all()
-    context = {"project": project_qs}
-    return render(request, "dashboard/index.html", context)
+    context = {"projects": project_qs}
+    return render(request, "projects/project_list.html", context)
+    # return render(request, "dashboard/index.html", context)
 
 
 
