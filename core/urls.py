@@ -40,6 +40,7 @@ urlpatterns = (
         path("admin/", admin.site.urls),
         # Include authentication URLs
         path("", include('authentication.urls')),
+        path("projects/", include('project.urls')),
     ]
     + swagger_urlpatterns
     + api_urlpatterns
