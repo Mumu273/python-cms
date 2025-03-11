@@ -20,7 +20,8 @@ __pycache__/
 # Static files
 static/collect_static
 
-# Media files
+# Media
+media
 
 # logger file
 requests.log
