@@ -4,12 +4,25 @@ from django.contrib import messages
 from .models import Project
 
 
-# @login_required
+@login_required
 def project_list_view(request):
     project_qs = Project.objects.all()
     context = {"projects": project_qs}
     return render(request, "projects/project_list.html", context)
     # return render(request, "dashboard/index.html", context)
+
+
+@login_required
+def add_project(request):
+    if request.method == 'POST':
+        full_name = request.POST.get('full_name')
+        project_code = request.POST.get('project_code')
+        icon = request.POST.get('icon')
+
+        Project.objects.create(full_name=full_name, project_code=project_code, icon=icon)
+        return redirect('project_list')
+    return render(request, 'projects/add_project.html')
+
 
 
 
