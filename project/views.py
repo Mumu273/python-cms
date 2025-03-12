@@ -19,15 +19,10 @@ def add_project(request):
         form = ProjectForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
+            messages.success(request, "Project successfully added!")
             return redirect('project_list')
-    else:
-        form = ProjectForm()
-        # full_name = request.POST.get('full_name')
-        # project_code = request.POST.get('project_code')
-        # icon = request.POST.get('icon')
-        #
-        # Project.objects.create(full_name=full_name, project_code=project_code, icon=icon)
-        # return redirect('project_list')
+        else:
+            messages.error(request, "There was an error with your form. Please check the fields and try again.")
     return render(request, 'partial/modals/add_project_modal.html')
 
 
