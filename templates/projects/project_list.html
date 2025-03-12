@@ -42,6 +42,8 @@ btSmd{% endblock %} {% block content %} {% load static %}
   <button
     class="btn"
     type="button"
+    data-bs-toggle="modal"
+    data-bs-target="#addProjectModal"
     style="background-color: #ff5722; color: white"
   >
     <i class="fas fa-plus-circle me-1"></i> Add Project
@@ -59,8 +61,8 @@ btSmd{% endblock %} {% block content %} {% load static %}
       <div class="card-body">
         <div class="d-flex align-items-center justify-content-between">
           <img
-            src="{{ project.icon.url }}"
-            alt="{{ project.name }} Icon"
+            src="{% if project.icon %}{{ project.icon.url }}{% else %}{% static 'assets/images/bulipe_icon.svg' %}{% endif %}"
+            alt="{{ project.full_name }} Icon"
             class="img-fluid"
             style="max-width: 40px"
           />
@@ -88,4 +90,4 @@ btSmd{% endblock %} {% block content %} {% load static %}
   </div>
   {% endif %}
 </div>
-{% endblock %}
+{% include 'partials/modals/add_project_modal.html' %} {% endblock %}

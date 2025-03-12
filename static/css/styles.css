@@ -237,4 +237,63 @@ body {
   border-top: 1px solid #e9ecef;
 }
 
+/* Add these styles to your existing CSS file */
 
+/* Collapsed sidebar styles */
+/* Collapsed sidebar styles */
+.sidebar.collapsed {
+  width: 70px;
+}
+
+.sidebar.collapsed .nav-text,
+.sidebar.collapsed .toggle-icon {
+  display: none;
+}
+
+.sidebar.collapsed .nav-link {
+  text-align: center;
+  padding: 15px 0;
+}
+
+.sidebar.collapsed .nav-link i {
+  margin-right: 0 !important;
+  font-size: 18px;
+}
+
+.sidebar.collapsed .logo {
+  text-align: center;
+  padding: 15px 0;
+  justify-content: center !important;
+}
+
+/* Adjust content wrapper when sidebar is collapsed */
+.content-wrapper.expanded {
+  margin-left: 70px;
+}
+
+/* Smooth transitions */
+.sidebar,
+.content-wrapper,
+.nav-link,
+.logo {
+  transition: all 0.3s ease;
+}
+
+/* Hide the logo completely when sidebar is collapsed */
+.sidebar.collapsed .logo a.sidebar-logo {
+  display: none;
+}
+
+/* Adjust the toggle button position when logo is hidden */
+.sidebar.collapsed .menu-toggle {
+  position: absolute;
+  top: 15px;
+  right: -15px;
+  /* Make sure the toggle button stays visible */
+  z-index: 1001;
+}
+
+/* Add some padding at the top of the collapsed sidebar for better spacing */
+.sidebar.collapsed .mt-3 {
+  margin-top: 3rem !important; /* Increased top margin to compensate for removed logo */
+}
