@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Project
+from .form import ProjectForm
 
 
 @login_required
@@ -15,13 +16,19 @@ def project_list_view(request):
 @login_required
 def add_project(request):
     if request.method == 'POST':
-        full_name = request.POST.get('full_name')
-        project_code = request.POST.get('project_code')
-        icon = request.POST.get('icon')
-
-        Project.objects.create(full_name=full_name, project_code=project_code, icon=icon)
-        return redirect('project_list')
-    return render(request, 'projects/add_project.html')
+        form = ProjectForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            return redirect('project_list')
+    else:
+        form = ProjectForm()
+        # full_name = request.POST.get('full_name')
+        # project_code = request.POST.get('project_code')
+        # icon = request.POST.get('icon')
+        #
+        # Project.objects.create(full_name=full_name, project_code=project_code, icon=icon)
+        # return redirect('project_list')
+    return render(request, 'partial/modals/add_project_modal.html', {"form": form})
 
 
 
