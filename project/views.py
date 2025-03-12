@@ -28,7 +28,7 @@ def add_project(request):
         #
         # Project.objects.create(full_name=full_name, project_code=project_code, icon=icon)
         # return redirect('project_list')
-    return render(request, 'partial/modals/add_project_modal.html', {"form": form})
+    return render(request, 'partial/modals/add_project_modal.html')
 
 
 
