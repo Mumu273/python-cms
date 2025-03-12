@@ -63,7 +63,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
           <img
             src="{% if project.icon %}{{ project.icon.url }}{% else %}{% static 'assets/images/bulipe_icon.svg' %}{% endif %}"
             alt="{{ project.full_name }} Icon"
-            class="img-fluid"
+            class="img-fluid "
             style="max-width: 40px"
           />
           <a href="#" class="profile-link">Profile</a>
