@@ -20,21 +20,13 @@
 
     <div class="category">
       <div class="category-header" id="projectsToggle">
-        <span
-          ><i class="fas fa-th-large me-2"></i>
-          <span class="nav-text">Projects</span></span
-        >
+        <a href="{% url 'project_list' %}">
+          <i class="fas fa-th-large me-2"></i>
+          <span class="nav-text">Projects</span>
+        </a>
         <i class="fas fa-chevron-down toggle-icon"></i>
       </div>
       <div class="category-items" id="projectsSubmenu">
-        <!-- Project List Link -->
-        <div class="nav-item">
-          <a href="{% url 'project_list' %}" class="nav-link">
-            <i class="fas fa-list me-2"></i>
-            <span class="nav-text">All Projects</span>
-          </a>
-        </div>
-
         <!-- Dynamic Project List -->
         {% if projects %} {% for project in projects %}
         <div class="nav-item">
@@ -46,5 +38,34 @@
         {% endfor %} {% endif %}
       </div>
     </div>
+
+    <!-- New Pages Menu -->
+    <div class="category">
+      <div class="category-header" id="pagesToggle">
+        <a href="#">
+          <i class="fas fa-file-alt me-2"></i>
+          <span class="nav-text">Pages</span>
+        </a>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+      </div>
+      <div class="category-items" id="pagesSubmenu">
+        <!-- Dynamic Pages List -->
+        {% if pages %} {% for page in pages %}
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-file me-2"></i>
+            <span class="nav-text">{{ page.title }}</span>
+          </a>
+        </div>
+        {% endfor %} {% else %}
+        <div class="nav-item">
+          <span class="nav-text text-muted ps-4">No pages available</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </div>
+
+
+

@@ -18,42 +18,55 @@ $(document).ready(function () {
   });
 });
 
-// Add this to your scripts.js file
-
 $(document).ready(function () {
   // Sidebar toggle functionality
-  const $menuToggle = $("#menuToggle");
-  const $sidebar = $("#sidebar");
-  const $contentWrapper = $(".content-wrapper");
-  const $navText = $(".nav-text");
-  const $toggleIcon = $(".toggle-icon");
+  $("#menuToggle").on("click", function () {
+    $("#sidebar").toggleClass("collapsed");
 
-  // Check if the sidebar state is saved in localStorage
-  const sidebarCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
+    // If you have a main content area, adjust it when sidebar collapses
+    $(".content-wrapper").toggleClass("expanded");
+  });
 
-  // Apply the saved state on page load
-  if (sidebarCollapsed) {
-    $sidebar.addClass("collapsed");
-    $contentWrapper.addClass("expanded");
-    // Change the menu icon
-    $menuToggle.find("i").removeClass("fa-bars").addClass("fa-chevron-right");
-  }
+  // Submenu toggle functionality
+  $(".category-header").on("click", function (e) {
+    // Prevent triggering if clicking on the link inside category header
+    if (
+      $(e.target).closest("a").length === 0 ||
+      $(e.target).hasClass("category-header")
+    ) {
+      // Get the next sibling which should be the submenu
+      const $submenu = $(this).next(".category-items");
 
-  // Handle menu toggle click
-  $menuToggle.on("click", function () {
-    $sidebar.toggleClass("collapsed");
-    $contentWrapper.toggleClass("expanded");
+      // Toggle the submenu visibility
+      $submenu.toggleClass("show");
 
-    // Toggle icon between bars and chevron
-    const $icon = $menuToggle.find("i");
-    if ($sidebar.hasClass("collapsed")) {
-      $icon.removeClass("fa-bars").addClass("fa-chevron-right");
-      localStorage.setItem("sidebarCollapsed", "true");
-    } else {
-      $icon.removeClass("fa-chevron-right").addClass("fa-bars");
-      localStorage.setItem("sidebarCollapsed", "false");
+      // Toggle the chevron icon
+      const $chevron = $(this).find(".toggle-icon");
+      $chevron.toggleClass("fa-chevron-down fa-chevron-up");
+
+      // Prevent the event from bubbling up
+      e.stopPropagation();
     }
   });
 
-  // Rest of your code for project toggle, etc.
+  // Close submenus when clicking elsewhere
+  $(document).on("click", function (e) {
+    if (!$(e.target).closest(".category").length) {
+      // Close all open submenus
+      $(".category-items.show").removeClass("show");
+
+      // Reset all chevron icons
+      $(".category-header .toggle-icon.fa-chevron-up")
+        .removeClass("fa-chevron-up")
+        .addClass("fa-chevron-down");
+    }
+  });
+
+  // Allow category links to work without toggling submenu
+  $(".category-header a").on("click", function (e) {
+    e.stopPropagation();
+  });
+
+  // Initialize: hide all submenus by default
+  $(".category-items").removeClass("show");
 });
