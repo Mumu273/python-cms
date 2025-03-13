@@ -1,8 +1,16 @@
-from django.urls import path, include
+# from django.urls import path, include
+# from . import views
+
+# urlpatterns = [
+#     path('select_project/', views.select_project, name='select_project'),
+#     path('menu_list/', views.menu_list_view, name='menu_list'),
+#     # path('add_menu/', views.add_project, name='add_project'),
+# ]
+
+from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('select_project/', views.select_project, name='select_project'),
-    path('menu_list/', views.menu_list_view, name='menu_list'),
-    # path('add_menu/', views.add_project, name='add_project'),
+    path('select_project/<uuid:project_id>/', views.select_project, name='select_project'),
+    path('menu_list/<uuid:project_id>/', views.menu_list_view, name='menu_list'),
 ]

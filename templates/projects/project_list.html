@@ -63,7 +63,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
           <img
             src="{% if project.icon %}{{ project.icon.url }}{% else %}{% static 'assets/images/bulipe_icon.svg' %}{% endif %}"
             alt="{{ project.full_name }} Icon"
-            class="img-fluid "
+            class="img-fluid"
             style="max-width: 40px"
           />
           <a href="#" class="profile-link">Profile</a>
@@ -74,7 +74,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
         </p>
         <div class="d-flex align-items-center justify-content-end go-setup">
           <a
-            href=""
+            href="{% url 'menu_list' project.id %}"
             class="btn btn-outline-primary rounded-pill fw-semibold px-4"
             >Go Setup</a
           >
