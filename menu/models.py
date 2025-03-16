@@ -15,7 +15,7 @@ class Menu(BaseModel):
             # Customize the slug based on 'description' (e.g., using the first 10 words)
             menu_title = str(self.menu_title)
             menu_title = menu_title.lower().split()
-            base_slug = "_".join(menu_title)   # Get a portion of the description
+            base_slug = f"{self.project.project_code}-" + "-".join(menu_title)   # Get a portion of the description
             menu_slug = slugify(base_slug)  # Generate the slug from that portion
 
             # Add any custom modifications if needed, e.g., converting to lowercase, removing unwanted characters
