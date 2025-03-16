@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
+from django.contrib import messages
 
 from project.models import Project
 from .models import Menu
+from .forms import MenuForm
 
 # Create your views here.
 
@@ -20,6 +22,19 @@ def menu_list_view(request, project_id):
     menu_qs = Menu.objects.filter(project=project_id)
     context = {"menus": menu_qs}
     return render(request, "menus/menu_list.html", context)
+
+
+@login_required
+def add_menu_view(request, project_id):
+    if request.method == 'POST':
+        form = MenuForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Menu successfully added!")
+            return redirect('menu_list')
+        else:
+            messages.error(request, "There was an error with your form. Please check the fields and try again.")
+    return render(request, 'partial/modals/add_menu_modal.html')
 
 
 # from django.contrib.auth.decorators import login_required
