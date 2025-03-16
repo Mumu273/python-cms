@@ -1,8 +1,10 @@
 from django.db import models
+
 from project.models import Project
 from abstract.base_model import BaseModel
 from external.enums import MenuStatus
 from django.utils.text import slugify
+from django.core.exceptions import ValidationError
 
 class Menu(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, blank=True, null=True)
@@ -20,6 +22,10 @@ class Menu(BaseModel):
 
             # Add any custom modifications if needed, e.g., converting to lowercase, removing unwanted characters
             self.menu_slug = menu_slug
+
+        qs = Menu.objects.filter(menu_slug=self.menu_slug).exists()
+        if qs:
+            raise ValidationError("Slug already exists.")
 
         super().save(*args, **kwargs)
 
