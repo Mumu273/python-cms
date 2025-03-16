@@ -23,10 +23,6 @@ class Menu(BaseModel):
             # Add any custom modifications if needed, e.g., converting to lowercase, removing unwanted characters
             self.menu_slug = menu_slug
 
-        qs = Menu.objects.filter(menu_slug=self.menu_slug).exists()
-        if qs:
-            raise ValidationError("Slug already exists.")
-
         super().save(*args, **kwargs)
 
     def __str__(self):
