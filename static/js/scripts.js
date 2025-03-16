@@ -19,13 +19,23 @@ $(document).ready(function () {
 });
 
 $(document).ready(function () {
-  // Sidebar toggle functionality
+  // Sidebar toggle functionality with transition effect
   $("#menuToggle").on("click", function () {
     $("#sidebar").toggleClass("collapsed");
 
     // If you have a main content area, adjust it when sidebar collapses
     $(".content-wrapper").toggleClass("expanded");
+
+    // Optional: store the sidebar state in localStorage to persist across page loads
+    const isCollapsed = $("#sidebar").hasClass("collapsed");
+    localStorage.setItem("sidebarCollapsed", isCollapsed);
   });
+
+  // Load sidebar state from localStorage (optional)
+  if (localStorage.getItem("sidebarCollapsed") === "true") {
+    $("#sidebar").addClass("collapsed");
+    $(".content-wrapper").addClass("expanded");
+  }
 
   // Submenu toggle functionality
   $(".category-header").on("click", function (e) {
@@ -37,10 +47,28 @@ $(document).ready(function () {
       // Get the next sibling which should be the submenu
       const $submenu = $(this).next(".category-items");
 
-      // Toggle the submenu visibility
-      $submenu.toggleClass("show");
+      // Toggle the submenu visibility with animation
+      if ($submenu.hasClass("show")) {
+        $submenu.css("max-height", $submenu.prop("scrollHeight") + "px");
 
-      // Toggle the chevron icon
+        // Force a reflow before changing properties
+        $submenu[0].offsetHeight;
+
+        // Set max-height to 0 to trigger the transition
+        $submenu.css("max-height", "0");
+
+        // Remove the show class after the transition completes
+        setTimeout(function () {
+          $submenu.removeClass("show");
+        }, 300); // Should match your CSS transition duration
+      } else {
+        $submenu.addClass("show");
+
+        // Calculate and set the proper max-height
+        $submenu.css("max-height", $submenu.prop("scrollHeight") + "px");
+      }
+
+      // Toggle the chevron icon with animation
       const $chevron = $(this).find(".toggle-icon");
       $chevron.toggleClass("fa-chevron-down fa-chevron-up");
 
@@ -52,8 +80,16 @@ $(document).ready(function () {
   // Close submenus when clicking elsewhere
   $(document).on("click", function (e) {
     if (!$(e.target).closest(".category").length) {
-      // Close all open submenus
-      $(".category-items.show").removeClass("show");
+      // Close all open submenus with animation
+      $(".category-items.show").each(function () {
+        $(this).css("max-height", "0");
+
+        // Remove the show class after the transition completes
+        const $submenu = $(this);
+        setTimeout(function () {
+          $submenu.removeClass("show");
+        }, 300); // Should match your CSS transition duration
+      });
 
       // Reset all chevron icons
       $(".category-header .toggle-icon.fa-chevron-up")
@@ -68,5 +104,5 @@ $(document).ready(function () {
   });
 
   // Initialize: hide all submenus by default
-  $(".category-items").removeClass("show");
+  $(".category-items").removeClass("show").css("max-height", "0");
 });
