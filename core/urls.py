@@ -41,7 +41,7 @@ urlpatterns = (
         # Include authentication URLs
         path("", include('authentication.urls')),
         path("projects/", include('project.urls')),
-        path("menus/", include('menu.urls')),
+        path("menus/<uuid:project_id>/", include('menu.urls')),
     ]
     + swagger_urlpatterns
     + api_urlpatterns
