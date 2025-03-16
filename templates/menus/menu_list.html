@@ -8,6 +8,12 @@
   .table thead.bg-custom-light > tr > th {
     background-color: #f7f9fc !important;
   }
+  .empty-state {
+    text-align: center;
+    padding: 30px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+  }
 </style>
 <div class="d-flex align-items-start justify-content-between mb-4">
   <h4 class="fw-semibold mb-0">Menus List</h4>
@@ -46,139 +52,66 @@
     <thead class="bg-custom-light">
       <tr>
         <th class="fw-semibold py-3">#</th>
-        <th class="fw-semibold py-3">Name</th>
-        <th class="fw-semibold py-3">Description</th>
+        <th class="fw-semibold py-3">Menu Title</th>
+        <th class="fw-semibold py-3">Slug</th>
+        <th class="fw-semibold py-3">Status</th>
         <th class="fw-semibold py-3 text-center">Actions</th>
       </tr>
     </thead>
     <tbody>
-      <tr>
-        <td class="py-3">01</td>
-        <td class="py-3">Home</td>
-        <td class="py-3">
-          Lorem Ipsum is simply dummy text of the printing and typesetting
-          industry. Lore...
-        </td>
-        <td class="text-center py-3">
-          <button
-            class="btn btn-sm btn-outline-secondary border-0"
-            data-bs-toggle="tooltip"
-            title="Settings"
-          >
-            <i class="fas fa-cog"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-primary border-0"
-            data-bs-toggle="tooltip"
-            title="Edit"
-          >
-            <i class="fas fa-edit"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-danger border-0"
-            data-bs-toggle="tooltip"
-            title="Delete"
-          >
-            <i class="fas fa-trash"></i>
-          </button>
-        </td>
-      </tr>
-      <tr>
-        <td class="py-3">02</td>
-        <td class="py-3">About</td>
-        <td class="py-3">
-          Lorem Ipsum is simply dummy text of the printing and typesetting
-          industry. Lore...
-        </td>
-        <td class="text-center py-3">
-          <button
-            class="btn btn-sm btn-outline-secondary border-0"
-            data-bs-toggle="tooltip"
-            title="Settings"
-          >
-            <i class="fas fa-cog"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-primary border-0"
-            data-bs-toggle="tooltip"
-            title="Edit"
-          >
-            <i class="fas fa-edit"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-danger border-0"
-            data-bs-toggle="tooltip"
-            title="Delete"
-          >
-            <i class="fas fa-trash"></i>
-          </button>
-        </td>
-      </tr>
-      <tr>
-        <td class="py-3">03</td>
-        <td class="py-3">Programs</td>
-        <td class="py-3">
-          Lorem Ipsum is simply dummy text of the printing and typesetting
-          industry. Lore...
-        </td>
-        <td class="text-center py-3">
-          <button
-            class="btn btn-sm btn-outline-secondary border-0"
-            data-bs-toggle="tooltip"
-            title="Settings"
-          >
-            <i class="fas fa-cog"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-primary border-0"
-            data-bs-toggle="tooltip"
-            title="Edit"
-          >
-            <i class="fas fa-edit"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-danger border-0"
-            data-bs-toggle="tooltip"
-            title="Delete"
-          >
-            <i class="fas fa-trash"></i>
-          </button>
-        </td>
-      </tr>
-      <tr>
-        <td class="py-3">04</td>
-        <td class="py-3">Locations</td>
-        <td class="py-3">
-          Lorem Ipsum is simply dummy text of the printing and typesetting
-          industry. Lore...
-        </td>
-        <td class="text-center py-3">
-          <button
-            class="btn btn-sm btn-outline-secondary border-0"
-            data-bs-toggle="tooltip"
-            title="Settings"
-          >
-            <i class="fas fa-cog"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-primary border-0"
-            data-bs-toggle="tooltip"
-            title="Edit"
-          >
-            <i class="fas fa-edit"></i>
-          </button>
-          <button
-            class="btn btn-sm btn-outline-danger border-0"
-            data-bs-toggle="tooltip"
-            title="Delete"
-          >
-            <i class="fas fa-trash"></i>
-          </button>
-        </td>
-      </tr>
+      {% if menus %}
+        {% for menu in menus %}
+          <tr>
+            <td class="py-3">{{ forloop.counter }}</td>
+            <td class="py-3">{{ menu.menu_title }}</td>
+            <td class="py-3">{{ menu.menu_slug }}</td>
+            <td class="py-3">
+              {% if menu.status == 'published' %}
+                <span class="badge bg-success">Published</span>
+              {% elif menu.status == 'draft' %}
+                <span class="badge bg-warning">Draft</span>
+              {% else %}
+                <span class="badge bg-danger">Deleted</span>
+              {% endif %}
+            </td>
+            <td class="text-center py-3">
+              <button
+                class="btn btn-sm btn-outline-secondary border-0"
+                data-bs-toggle="tooltip"
+                title="Settings"
+              >
+                <i class="fas fa-cog"></i>
+              </button>
+              <a href="#" 
+                class="btn btn-sm btn-outline-primary border-0"
+                data-bs-toggle="tooltip"
+                title="Edit"
+              >
+                <i class="fas fa-edit"></i>
+              </a>
+              <button
+                class="btn btn-sm btn-outline-danger border-0"
+                data-bs-toggle="tooltip"
+                title="Delete"
+              >
+                <i class="fas fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <i class="fas fa-info-circle mb-3" style="font-size: 2rem; color: #6c757d;"></i>
+              <h5>No menus found</h5>
+              <p>Click the "Add Menu" button to create your first menu for this project.</p>
+            </div>
+          </td>
+        </tr>
+      {% endif %}
     </tbody>
   </table>
 </div>
 {% include 'partials/modals/add_menu_modal.html' %}
 {% endblock %}
-
