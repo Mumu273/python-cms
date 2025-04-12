@@ -1,6 +1,4 @@
-# Django Boilerplate
-
-Django Boilerplate is a **production-ready** Django project template pre-configured with essential libraries, a modern admin interface, Docker support, and a raw query show middleware for API optimization. It's designed to help you quickly start building applications with minimal setup.
+# Bulipe Tech 
 
 ## Features
 
