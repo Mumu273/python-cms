@@ -30,6 +30,6 @@ def add_component_mapping(request):
             messages.success(request, "Component mapping successfully added!")
             return redirect('component_mapping_list')
         else:
-            messages.error(request, "There was an error with your form. Please check the fields and try again.")
+            messages.error(request, "There    was an error with your form. Please check the fields and try again.")
     return render(request, 'partial/modals/add_component_mapping_modal.html')
 
