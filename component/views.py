@@ -27,7 +27,7 @@ def add_component_mapping(request):
         form = ComponentMappingForm(request.POST)
         if form.is_valid():
             form.save()
-            messages.success(request, "Menu successfully added!")
+            messages.success(request, "Component mapping successfully added!")
             return redirect('component_mapping_list')
         else:
             messages.error(request, "There was an error with your form. Please check the fields and try again.")
