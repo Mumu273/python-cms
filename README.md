@@ -1,6 +1,4 @@
-# Django Boilerplate
-
-Django Boilerplate is a **production-ready** Django project template pre-configured with essential libraries, a modern admin interface, Docker support, and a raw query show middleware for API optimization. It's designed to help you quickly start building applications with minimal setup.
+# Bulipe Tech 
 
 ## Features
 
@@ -8,17 +6,7 @@ Django Boilerplate is a **production-ready** Django project template pre-configu
   - **Django 
   - **CORS Headers** (`corsheaders`): Handle Cross-Origin Resource Sharing in your APIs.
   - **DRF Spectacular** (`drf_spectacular`): Automatic and customizable API documentation.
-  - **JWT Authentication** (`rest_framework_simplejwt.token_blacklist`): Secure user authentication with JWT tokens.
   - **CKEditor 5** (`django_ckeditor_5`): Rich text editor for enhanced content creation in the admin panel.
-
-- **Admin Panel**:
-  - **Jazzmin**: A modern and user-friendly admin interface for better manageability.
-  - ![Admin Panel Example 1](static/images/admin_panel_example_1.png)
-  - ![Admin Panel Example 2](static/images/admin_panel_example_2.png)
-
-- **Docker Configured**:
-  - Docker support for both development and production environments.
-  - `docker-compose` configuration for easy deployment and scalability.
 
 - **Raw Query Show Middleware**:
   - A middleware is included to **display raw SQL queries** executed behind the scenes in API views. This feature helps you to monitor and optimize queries for better performance.
