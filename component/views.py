@@ -1,3 +1,27 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
+from .models import ComponentMapping
+from .forms import ComponentMappingForm
+from django.contrib import messages
 
-# Create your views here.
+@login_required
+def component_mapping_list(request):
+    component_mapping_qs = ComponentMapping.objects.all()
+    context = {
+        "component_mapping": component_mapping_qs
+    }
+    return render(request, 'component/component_mapping.html', context)
+
+
+@login_required
+def add_component_mapping(request):
+    if request.method == 'POST':
+        form = ComponentMappingForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Menu successfully added!")
+            return redirect('component_mapping_list')
+        else:
+            messages.error(request, "There was an error with your form. Please check the fields and try again.")
+    return render(request, 'partial/modals/add_component_mapping_modal.html')
+
