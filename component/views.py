@@ -7,16 +7,9 @@ from external.get_component_property import get_component_property
 
 @login_required
 def component_mapping_list(request):
-    component_mapping_qs = ComponentMapping.objects.all()
-    data_list = []
-    data_dict = {}
-    for obj in component_mapping_qs:
-        data_dict['id'] = obj.id
-        data_dict['component_name'] = obj.component_name
-        data_dict['component_property'] = get_component_property(obj.component_properties)
-        data_list.append(data_dict)
+    component_mapping_qs = ComponentMapping.objects.all().values()
     context = {
-        "component_mapping": data_list
+        "component_mapping": list(component_mapping_qs)
     }
     return render(request, 'component/component_mapping.html', context)
 
