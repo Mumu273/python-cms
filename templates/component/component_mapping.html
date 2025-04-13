@@ -1,5 +1,7 @@
-{% extends 'layouts/dashboard_base.html' %} {% block title %}Component Mapping -
-btSmd{% endblock %} {% block content %} {% load static %}
+{% extends 'layouts/dashboard_base.html' %} 
+{% block title %}Component Mapping - btSmd{% endblock %} 
+{% block content %} 
+{% load static %}
 
 <style>
   /* Main Container Styling */
@@ -8,14 +10,14 @@ btSmd{% endblock %} {% block content %} {% load static %}
     border-radius: 12px;
     padding: 20px;
   }
-
+  
   /* Header Styling */
   .page-header {
     margin-bottom: 1.5rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid #e9ecef;
   }
-
+  
   /* Add Component Button */
   .btn-add-component {
     background-color: #ff5722;
@@ -25,13 +27,13 @@ btSmd{% endblock %} {% block content %} {% load static %}
     transition: all 0.3s ease;
     box-shadow: 0 2px 5px rgba(255, 87, 34, 0.2);
   }
-
+  
   .btn-add-component:hover {
     background-color: #e64a19;
     box-shadow: 0 4px 8px rgba(255, 87, 34, 0.3);
     transform: translateY(-2px);
   }
-
+  
   /* Component Card Styling */
   .component-card {
     background-color: white;
@@ -42,12 +44,12 @@ btSmd{% endblock %} {% block content %} {% load static %}
     transition: all 0.3s ease;
     border-left: 4px solid #003366;
   }
-
+  
   .component-card:hover {
     box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
     transform: translateY(-3px);
   }
-
+  
   /* Component Icon */
   .component-icon {
     width: 48px;
@@ -61,7 +63,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
     color: #0066cc;
     font-size: 1.2rem;
   }
-
+  
   /* Component Badge */
   .badge-component {
     background-color: #e6f7ff;
@@ -71,7 +73,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
     border-radius: 20px;
     font-size: 0.75rem;
   }
-
+  
   /* Property Tags */
   .property-tag {
     display: inline-block;
@@ -84,12 +86,12 @@ btSmd{% endblock %} {% block content %} {% load static %}
     margin-bottom: 8px;
     font-size: 0.85rem;
   }
-
+  
   .property-tag i {
     margin-right: 5px;
     opacity: 0.7;
   }
-
+  
   /* Action Buttons */
   .btn-action {
     padding: 6px 14px;
@@ -97,59 +99,59 @@ btSmd{% endblock %} {% block content %} {% load static %}
     margin-right: 10px;
     transition: all 0.2s ease;
   }
-
+  
   .btn-action:hover {
     transform: translateY(-2px);
   }
-
+  
   .btn-edit {
     border: 1px solid #0066cc;
     color: #0066cc;
   }
-
+  
   .btn-edit:hover {
     background-color: #0066cc;
     color: white;
   }
-
+  
   .btn-delete {
     border: 1px solid #dc3545;
     color: #dc3545;
   }
-
+  
   .btn-delete:hover {
     background-color: #dc3545;
     color: white;
   }
-
+  
   .btn-view {
     border: 1px solid #17a2b8;
     color: #17a2b8;
   }
-
+  
   .btn-view:hover {
     background-color: #17a2b8;
     color: white;
   }
-
+  
   /* Component Details */
   .component-details {
     flex: 1;
   }
-
+  
   .component-name {
     font-size: 1.2rem;
     font-weight: 600;
     color: #212529;
     margin-bottom: 0.5rem;
   }
-
+  
   .component-meta {
     font-size: 0.85rem;
     color: #6c757d;
     margin-bottom: 1rem;
   }
-
+  
   /* Empty State */
   .empty-state {
     background-color: white;
@@ -157,7 +159,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
     border-radius: 12px;
     text-align: center;
   }
-
+  
   .empty-state-icon {
     font-size: 3rem;
     color: #6c757d;
@@ -174,9 +176,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb mb-0">
       <li class="breadcrumb-item">
-        <a href="{% url 'dashboard' %}" class="text-decoration-none"
-          >Dashboard</a
-        >
+        <a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a>
       </li>
       <li class="breadcrumb-item active fw-semibold" aria-current="page">
         Components
@@ -189,11 +189,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
     <h5 class="fw-semibold mb-1">All Components</h5>
-    <p class="text-muted mb-0">
-      {% if component_mapping %}{{ component_mapping|length }} component{{
-      component_mapping|length|pluralize }} found{% else %}No components found{%
-      endif %}
-    </p>
+    <p class="text-muted mb-0">{% if component_mapping %}{{ component_mapping|length }} component{{ component_mapping|length|pluralize }} found{% else %}No components found{% endif %}</p>
   </div>
   <button
     class="btn btn-add-component"
@@ -207,98 +203,93 @@ btSmd{% endblock %} {% block content %} {% load static %}
 
 <!-- Components List -->
 <div class="components-container">
-  {% if component_mapping %} {% for component in component_mapping %}
-  <div class="component-card">
-    <div class="d-flex align-items-start">
-      <!-- Component Icon -->
-      <div class="component-icon">
-        {% if component.component_name == 'slider' %}
-        <i class="fas fa-sliders-h"></i>
-        {% elif component.component_name == 'gallery' %}
-        <i class="fas fa-images"></i>
-        {% elif component.component_name == 'feature' %}
-        <i class="fas fa-star"></i>
-        {% else %}
-        <i class="fas fa-puzzle-piece"></i>
-        {% endif %}
-      </div>
-
-      <!-- Component Details -->
-      <div class="component-details">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div>
-            <h5 class="component-name">{{ component.component_name|title }}</h5>
-            <div class="component-meta">
-              <span
-                ><i class="far fa-calendar-alt me-1"></i> Created: {{
-                component.created_at|date:"M d, Y" }}</span
-              >
-              <span class="ms-3"
-                ><i class="far fa-fingerprint me-1"></i> ID: {{
-                component.id|truncatechars:8 }}</span
-              >
+  {% if component_mapping %}
+    {% for component in component_mapping %}
+      <div class="component-card">
+        <div class="d-flex align-items-start">
+          <!-- Component Icon -->
+          <div class="component-icon">
+            {% if component.component_name == 'slider' %}
+              <i class="fas fa-sliders-h"></i>
+            {% elif component.component_name == 'gallery' %}
+              <i class="fas fa-images"></i>
+            {% elif component.component_name == 'feature' %}
+              <i class="fas fa-star"></i>
+            {% else %}
+              <i class="fas fa-puzzle-piece"></i>
+            {% endif %}
+          </div>
+          
+          <!-- Component Details -->
+          <div class="component-details">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <h5 class="component-name">{{ component.component_name|title }}</h5>
+                <div class="component-meta">
+                  <span><i class="far fa-calendar-alt me-1"></i> Created: {{ component.created_at|date:"M d, Y" }}</span>
+                  <span class="ms-3"><i class="far fa-fingerprint me-1"></i> ID: {{ component.id|truncatechars:8 }}</span>
+                </div>
+              </div>
+              <span class="badge badge-component">Component</span>
+            </div>
+            
+            <!-- Component Properties -->
+            <div class="mb-3">
+              <h6 class="fw-semibold mb-2 text-muted">Properties:</h6>
+              <div>
+                {% for prop in component.component_properties %}
+                  <span class="property-tag">
+                    {% if prop.type == 'text' %}
+                      <i class="fas fa-font"></i>
+                    {% elif prop.type == 'number' %}
+                      <i class="fas fa-hashtag"></i>
+                    {% elif prop.type == 'image' %}
+                      <i class="fas fa-image"></i>
+                    {% elif prop.type == 'textarea' %}
+                      <i class="fas fa-paragraph"></i>
+                    {% else %}
+                      <i class="fas fa-cube"></i>
+                    {% endif %}
+                    {{ prop.field }}: <strong>{{ prop.type }}</strong>
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="component-actions mt-3">
+              <a href="#" class="btn btn-action btn-edit">
+                <i class="fas fa-edit me-1"></i> Edit
+              </a>
+              <a href="#" class="btn btn-action btn-delete">
+                <i class="fas fa-trash-alt me-1"></i> Delete
+              </a>
+              <a href="#" class="btn btn-action btn-view">
+                <i class="fas fa-eye me-1"></i> View
+              </a>
             </div>
           </div>
-          <span class="badge badge-component">Component</span>
-        </div>
-
-        <!-- Component Properties -->
-        <div class="mb-3">
-          <h6 class="fw-semibold mb-2 text-muted">Properties:</h6>
-          <div>
-            {% for prop in component.component_properties %}
-            <span class="property-tag">
-              {% if prop.type == 'text' %}
-              <i class="fas fa-font"></i>
-              {% elif prop.type == 'number' %}
-              <i class="fas fa-hashtag"></i>
-              {% elif prop.type == 'image' %}
-              <i class="fas fa-image"></i>
-              {% elif prop.type == 'textarea' %}
-              <i class="fas fa-paragraph"></i>
-              {% else %}
-              <i class="fas fa-cube"></i>
-              {% endif %} {{ prop.field }}: <strong>{{ prop.type }}</strong>
-            </span>
-            {% endfor %}
-          </div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="component-actions mt-3">
-          <a href="#" class="btn btn-action btn-edit">
-            <i class="fas fa-edit me-1"></i> Edit
-          </a>
-          <a href="#" class="btn btn-action btn-delete">
-            <i class="fas fa-trash-alt me-1"></i> Delete
-          </a>
-          <a href="#" class="btn btn-action btn-view">
-            <i class="fas fa-eye me-1"></i> View
-          </a>
         </div>
       </div>
+    {% endfor %}
+  {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+      <div class="empty-state-icon">
+        <i class="fas fa-puzzle-piece"></i>
+      </div>
+      <h5 class="mb-3">No Components Found</h5>
+      <p class="text-muted mb-4">You haven't created any component mappings yet. Start by adding your first component.</p>
+      <button 
+        class="btn btn-add-component" 
+        data-bs-toggle="modal" 
+        data-bs-target="#addComponentModal"
+      >
+        <i class="fas fa-plus-circle me-2"></i> Add Your First Component
+      </button>
     </div>
-  </div>
-  {% endfor %} {% else %}
-  <!-- Empty State -->
-  <div class="empty-state">
-    <div class="empty-state-icon">
-      <i class="fas fa-puzzle-piece"></i>
-    </div>
-    <h5 class="mb-3">No Components Found</h5>
-    <p class="text-muted mb-4">
-      You haven't created any component mappings yet. Start by adding your first
-      component.
-    </p>
-    <button
-      class="btn btn-add-component"
-      data-bs-toggle="modal"
-      data-bs-target="#addComponentModal"
-    >
-      <i class="fas fa-plus-circle me-2"></i> Add Your First Component
-    </button>
-  </div>
   {% endif %}
 </div>
 
-{% include 'partials/modals/add_component_modal.html' %} {% endblock %}
+{% include 'partials/modals/add_component_modal.html' %} 
+{% endblock %}
