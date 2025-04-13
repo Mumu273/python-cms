@@ -237,20 +237,20 @@
             <div class="mb-3">
               <h6 class="fw-semibold mb-2 text-muted">Properties:</h6>
               <div>
-                {% for prop in component.component_properties %}
+                {% for prop in component.component_property %}
                   <span class="property-tag">
-                    {% if prop.type == 'text' %}
+                    {% if prop.field_type == 'text' %}
                       <i class="fas fa-font"></i>
-                    {% elif prop.type == 'number' %}
+                    {% elif prop.field_type == 'number' %}
                       <i class="fas fa-hashtag"></i>
-                    {% elif prop.type == 'image' %}
+                    {% elif prop.field_type == 'image' %}
                       <i class="fas fa-image"></i>
-                    {% elif prop.type == 'textarea' %}
+                    {% elif prop.field_type == 'textarea' %}
                       <i class="fas fa-paragraph"></i>
                     {% else %}
                       <i class="fas fa-cube"></i>
                     {% endif %}
-                    {{ prop.field }}: <strong>{{ prop.type }}</strong>
+                    {{ prop.field_name }}: <strong>{{ prop.field_type }}</strong>
                   </span>
                 {% endfor %}
               </div>

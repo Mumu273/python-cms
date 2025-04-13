@@ -46,7 +46,7 @@
               <option value="testimonial">TESTIMONIAL</option>
               <option value="profile">PROFILE</option>
               <option value="product">PRODUCT</option>
-              <option value="footer">HEADER</option>
+              <option value="header">HEADER</option>
               <option value="contact">CONTACT</option>
             </select>
           </div>
@@ -57,11 +57,11 @@
               <div class="d-flex mb-2">
                 <input
                   type="text"
-                  class="form-control me-2 field-name"
+                  class="form-control me-2 field_name"
                   placeholder="Field Name"
                   required
                 />
-                <select class="form-control field-type" required>
+                <select class="form-control field_type" required>
                   <option value="text">Text</option>
                   <option value="textarea">Textarea</option>
                   <option value="number">Number</option>
@@ -137,11 +137,11 @@
       <div class="d-flex mb-2">
         <input
           type="text"
-          class="form-control me-2 field-name"
+          class="form-control me-2 field_name"
           placeholder="Field Name"
           required
         />
-        <select class="form-control field-type" required>
+        <select class="form-control field_type" required>
           <option value="text">Text</option>
           <option value="textarea">Textarea</option>
           <option value="number">Number</option>
@@ -187,19 +187,20 @@
       const properties = [];
       const propertyRows = document.querySelectorAll(".property-row");
 
-      propertyRows.forEach((row) => {
-        const fieldName = row.querySelector(".field-name").value;
-        const fieldType = row.querySelector(".field-type").value;
+      propertyRows.forEach((row, index) => {
+        const fieldName = row.querySelector(".field_name").value;
+        const fieldType = row.querySelector(".field_type").value;
 
         if (fieldName && fieldType) {
+          // Create a new object for each property
           properties.push({
-            field: fieldName,
-            type: fieldType,
+            field_name: fieldName,
+            field_type: fieldType,
           });
         }
       });
 
-      // Send the properties array directly without the wrapper
+      // Set the properties JSON in the hidden input
       document.getElementById("component_properties_json").value =
         JSON.stringify(properties);
 
