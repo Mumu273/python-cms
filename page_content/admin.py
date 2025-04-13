@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django import forms
-from .models import PageContent, Component
+from .models import PageContent, ComponentMapping
 
 class DynamicRecordAdminForm(forms.ModelForm):
     class Meta:
