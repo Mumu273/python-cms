@@ -1,0 +1,140 @@
+{% extends 'layouts/dashboard_base.html' %} {% block title %}Component Mapping -
+btSmd{% endblock %} {% block content %} {% load static %}
+
+<style>
+  .add-component {
+    margin-top: 1rem;
+    padding: 15px 10px;
+    background-color: white;
+  }
+  .component-actions a {
+    margin-right: 8px;
+    color: #003366;
+  }
+  .component-item {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    margin-bottom: 15px;
+    padding: 15px;
+    transition: all 0.3s ease;
+  }
+  .component-item:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  .btn-primary {
+    background-color: #003366;
+    border-color: #003366;
+  }
+  .btn-primary:hover {
+    background-color: #002244;
+    border-color: #002244;
+  }
+  .component-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    margin-right: 15px;
+  }
+  .component-details {
+    flex: 1;
+  }
+  .badge-component {
+    background-color: #e6f7ff;
+    color: #0066cc;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+</style>
+
+<div class="d-flex align-items-start justify-content-between mb-4">
+  <h4 class="fw-semibold mb-0">Component Mapping</h4>
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0 p-0">
+      <li class="breadcrumb-item">
+        <a
+          href="{% url 'dashboard' %}"
+          class="text-secondary text-decoration-none"
+          >Dashboard</a
+        >
+      </li>
+      <li
+        class="breadcrumb-item active text-danger fw-semibold"
+        aria-current="page"
+      >
+        Components
+      </li>
+    </ol>
+  </nav>
+</div>
+
+<div
+  class="d-flex align-items-start justify-content-between mb-4 add-component"
+>
+  <h4 class="fw-bold mb-0">Components</h4>
+  <button
+    class="btn"
+    type="button"
+    data-bs-toggle="modal"
+    data-bs-target="#addComponentModal"
+    style="background-color: #ff5722; color: white"
+  >
+    <i class="fas fa-plus-circle me-1"></i> Add Component
+  </button>
+</div>
+
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        {% if component_mappings %} {% for component in component_mappings %}
+        <div class="component-item">
+          <div class="d-flex align-items-center">
+            <div class="component-icon">
+              <i class="fas fa-puzzle-piece"></i>
+            </div>
+            <div class="component-details">
+              <div
+                class="d-flex justify-content-between align-items-center mb-2"
+              >
+                <h5 class="mb-0">{{ component.component_name }}</h5>
+                <span class="badge badge-component">Component</span>
+              </div>
+              <p class="text-muted mb-2">
+                Properties: {% for prop in component.component_properties %}
+                <span class="badge bg-light text-dark me-1"
+                  >{{ prop.field_name }}: {{ prop.field_type }}</span
+                >
+                {% endfor %}
+              </p>
+              <div class="component-actions">
+                <a href="#" class="btn btn-sm btn-outline-primary">
+                  <i class="fas fa-edit"></i> Edit
+                </a>
+                <a href="#" class="btn btn-sm btn-outline-danger">
+                  <i class="fas fa-trash-alt"></i> Delete
+                </a>
+                <a href="#" class="btn btn-sm btn-outline-info">
+                  <i class="fas fa-eye"></i> View
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %} {% else %}
+        <div class="alert alert-info">
+          No components found. Click "Add Component" to create your first
+          component mapping.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include 'partials/modals/add_component_modal.html' %} {% endblock %}
