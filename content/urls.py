@@ -4,5 +4,6 @@ from . import views
 
 urlpatterns = [
     path('add_content_data/', views.add_content_data, name='add_content_data'),
+    path('content_data_list/', views.content_data_list, name='content_data_list'),
 ]
 
