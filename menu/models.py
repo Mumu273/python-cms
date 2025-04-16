@@ -20,6 +20,11 @@ class Menu(BaseModel):
             base_slug = f"{self.project.project_code}-" + "-".join(menu_title)   # Get a portion of the description
             menu_slug = slugify(base_slug)  # Generate the slug from that portion
 
+            counter = 1
+            while Menu.objects.filter(menu_slug=menu_slug).exclude(id=self.id).exists():
+                menu_slug = f"{base_slug}-{counter}"
+                counter += 1
+
             # Add any custom modifications if needed, e.g., converting to lowercase, removing unwanted characters
             self.menu_slug = menu_slug
 

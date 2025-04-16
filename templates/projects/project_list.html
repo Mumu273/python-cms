@@ -60,17 +60,21 @@ btSmd{% endblock %} {% block content %} {% load static %}
     <div class="card">
       <div class="card-body">
         <div class="d-flex align-items-center justify-content-between">
-          <img
+          <div><img
             src="{% if project.icon %}{{ project.icon.url }}{% else %}{% static 'assets/images/bulipe_icon.svg' %}{% endif %}"
             alt="{{ project.full_name }} Icon"
-            class="img-fluid"
-            style="max-width: 40px"
-          />
+            class="img-fluid rounded-circle"
+              style="max-width: 40px; height: 40px; object-fit: cover;"
+
+          /></div>
           <a href="#" class="profile-link">Profile</a>
         </div>
         <h5 class="card-title mt-3">{{ project.full_name }}</h5>
+        <p class="text-muted mb-2">
+          {{ project.domain|default:"No domain" }}
+        </p>
         <p class="text-muted mb-3">
-          {{ project.website|default:"No website" }}
+          Code: {{ project.project_code }}
         </p>
         <div class="d-flex align-items-center justify-content-end go-setup">
           <a

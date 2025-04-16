@@ -5,6 +5,7 @@ from abstract.base_model import BaseModel
 
 class Project(BaseModel):
     full_name = models.CharField(max_length=255, blank=True, null=True)
+    domain = models.CharField(max_length=255, blank=True, null=True, unique=True)
     project_code = models.CharField(max_length=255, blank=True, null=True)
     icon = models.ImageField(upload_to="project/image/", blank=True, null=True)
 
