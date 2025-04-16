@@ -46,7 +46,8 @@ CUSTOM_APPS = [
     "menu",
     "component",
     "page_content",
-    "authentication"
+    "authentication",
+    "content",
 ]  # Add your custom apps here
 
 INSTALLED_LIBRARIES = [
