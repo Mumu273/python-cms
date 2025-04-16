@@ -78,3 +78,42 @@
     </div>
   </div>
 </div>
+
+<script>
+  // Auto-generate slug from title as the user types
+  document.addEventListener('DOMContentLoaded', function() {
+    const menuTitleInput = document.getElementById('menu_title');
+    const menuSlugInput = document.getElementById('menu_slug');
+
+    // Only update the slug if it hasn't been manually edited
+    let slugManuallyEdited = false;
+
+    menuSlugInput.addEventListener('input', function() {
+      // Track if user has manually edited the slug
+      slugManuallyEdited = true;
+    });
+
+    menuTitleInput.addEventListener('input', function() {
+      // Only auto-generate if user hasn't manually edited the slug
+      if (!slugManuallyEdited) {
+        // Convert to lowercase, replace spaces with hyphens, and remove special characters
+        const slug = this.value
+          .toLowerCase()
+          .replace(/\s+/g, '-')        // Replace spaces with hyphens
+          .replace(/[^\w\-]+/g, '')     // Remove all non-word chars except hyphens
+          .replace(/\-\-+/g, '-')       // Replace multiple hyphens with single hyphen
+          .replace(/^-+/, '')           // Trim hyphens from start
+          .replace(/-+$/, '');          // Trim hyphens from end
+
+        menuSlugInput.value = slug;
+      }
+    });
+
+    // Reset the manually edited flag when modal is opened
+    document.getElementById('addMenuModal').addEventListener('show.bs.modal', function() {
+      slugManuallyEdited = false;
+      menuTitleInput.value = '';
+      menuSlugInput.value = '';
+    });
+  });
+</script>
