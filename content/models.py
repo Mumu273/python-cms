@@ -1,11 +1,14 @@
 from django.db import models
 from abstract.base_model import BaseModel
 from component.models import ComponentMapping
+from menu.models import Menu
 
 
 class ContentData(BaseModel):
-    component = models.ForeignKey(ComponentMapping, on_delete=models.CASCADE)
-    data = models.JSONField()
+    component = models.ForeignKey(ComponentMapping, on_delete=models.CASCADE, blank=True, null=True)
+    menu = models.ForeignKey(Menu, on_delete=models.CASCADE, blank=True, null=True)
+    data = models.JSONField(blank=True, null=True)
+    is_published = models.BooleanField(default=True)
 
     def __str__(self):
         return f"Data for {self.component.component_name}"
