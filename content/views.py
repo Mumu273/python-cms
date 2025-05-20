@@ -31,15 +31,15 @@ def add_content_data(request, component_id):
     return render(request, "partials/modals/add_content_data.html", {"form": form, "component": component})
 
 
-@login_required
-def select_menu(request, menu_id):
-    try:
-        menu = Menu.objects.get(id=menu_id)
-        # Redirect to the menu listing page for the selected project
-        return redirect('content_data_list_filter_by_menu', menu_id=menu.id)
-    except Menu.DoesNotExist:
-        # Handle the case where the project does not exist
-        return redirect('menu_list_view')
+# @login_required
+# def select_menu(request, menu_id):
+#     try:
+#         menu = Menu.objects.get(id=menu_id)
+#         # Redirect to the menu listing page for the selected project
+#         return redirect('content_data_list_filter_by_menu', menu_id=menu.id)
+#     except Menu.DoesNotExist:
+#         # Handle the case where the project does not exist
+#         return redirect('menu_list_view')
 
 @login_required
 def content_data_list_filter_by_menu(request, menu_id):

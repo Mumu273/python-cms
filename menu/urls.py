@@ -11,7 +11,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('select_project/', views.select_project, name='select_project'),
+    # path('select_project/', views.select_project, name='select_project'),
     path('menu_list/', views.menu_list_view, name='menu_list'),
     path('add_menu/', views.add_menu_view, name='add_menu'),
 ]
