@@ -32,15 +32,15 @@ def add_content_data(request, component_id):
 
 
 @login_required
-def content_data_list(request, menu_id):
+def content_data_list_filter_by_menu(request, menu_id):
     content_qs = get_object_or_404(ContentData, menu=menu_id)
     context = {
         "contents": content_qs
     }
-    return render(request, "menus/menu_list.html", context)
+    return render(request, "pageSection/page_content_list.html", context)
 
 @login_required
-def content_data_list(request, component_id):
+def content_data_list_filter_by_component(request, component_id):
     component = get_object_or_404(ComponentMapping, id=component_id)
     content_qs = ContentData.objects.filter(component=component)
     context = {
