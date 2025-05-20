@@ -9,6 +9,7 @@ from .forms import MenuForm
 
 # Create your views here.
 
+@login_required
 def select_project(request, project_id):
     try:
         project = Project.objects.get(id=project_id)
