@@ -1,5 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
+
+from menu.models import Menu
 from .models import ContentData
+from django.contrib.auth.decorators import login_required
 
 from component.models import ComponentMapping
 from content.forms import generate_dynamic_form, ContentDataForm
@@ -7,7 +10,7 @@ from django.contrib import messages
 
 
 
-
+@login_required
 def add_content_data(request, component_id):
     component = get_object_or_404(ComponentMapping, id=component_id)
     DynamicFormClass = generate_dynamic_form(component)
@@ -28,7 +31,15 @@ def add_content_data(request, component_id):
     return render(request, "partials/modals/add_content_data.html", {"form": form, "component": component})
 
 
+@login_required
+def content_data_list(request, menu_id):
+    content_qs = get_object_or_404(ContentData, menu=menu_id)
+    context = {
+        "contents": content_qs
+    }
+    return render(request, "menus/menu_list.html", context)
 
+@login_required
 def content_data_list(request, component_id):
     component = get_object_or_404(ComponentMapping, id=component_id)
     content_qs = ContentData.objects.filter(component=component)
