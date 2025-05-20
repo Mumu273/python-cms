@@ -1,0 +1,39 @@
+{% extends 'layouts/dashboard_base.html' %} {% block title %}Project List -
+btSmd{% endblock %} {% block content %} {% load static %}
+<style>
+  .add-project {
+    margin-top: 1rem;
+    padding: 15px 10px;
+    background-color: white;
+  }
+  .go-setup a {
+    text-emphasis-color: #003366;
+  }
+  .btn-outline-primary {
+    border: 1px solid #003366;
+    color: #003366; /* Base text color */
+  }
+
+  .btn-outline-primary:hover {
+    background-color: #003366;
+    color: white; /* Text color on hover */
+  }
+</style>
+
+
+<div class="d-flex align-items-start justify-content-between mb-4">
+  <h4 class="fw-semibold mb-0">Projects List</h4>
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0 p-0">
+      <li class="breadcrumb-item">
+        <a href="#" class="text-secondary text-decoration-none">Dashboard</a>
+      </li>
+      <li
+        class="breadcrumb-item active text-danger fw-semibold"
+        aria-current="page"
+      >
+        Projects
+      </li>
+    </ol>
+  </nav>
+</div>

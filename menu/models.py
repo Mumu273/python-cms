@@ -10,7 +10,7 @@ class Menu(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, blank=True, null=True)
     menu_title = models.CharField(max_length=255, blank=True, null=True)
     menu_slug = models.SlugField(max_length=255, unique=True, blank=True, null=True)
-    status = models.CharField(max_length=255, blank=True, null=True, choices=MenuStatus.choices())
+    is_published = models.BooleanField(default=True)
 
     def save(self, *args, **kwargs):
         if not self.menu_slug:  # Generate the slug if it doesn't exist
