@@ -39,12 +39,12 @@ def content_data_list_filter_by_menu(request, menu_id):
     }
     return render(request, "pageSection/page_content_list.html", context)
 
-@login_required
-def content_data_list_filter_by_component(request, component_id):
-    component = get_object_or_404(ComponentMapping, id=component_id)
-    content_qs = ContentData.objects.filter(component=component)
-    context = {
-        "contents": content_qs,
-        "component": component
-    }
-    return render(request, "menus/menu_list.html", context)
+# @login_required
+# def content_data_list_filter_by_component(request, component_id):
+#     component = get_object_or_404(ComponentMapping, id=component_id)
+#     content_qs = ContentData.objects.filter(component=component)
+#     context = {
+#         "contents": content_qs,
+#         "component": component
+#     }
+#     return render(request, "menus/menu_list.html", context)
