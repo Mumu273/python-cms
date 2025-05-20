@@ -1,8 +1,9 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Project
 from .form import ProjectForm
+from django.http import HttpResponse, HttpResponseBadRequest
 
 
 @login_required
@@ -27,9 +28,22 @@ def add_project(request):
 
 
 
+@login_required
+def update_project(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
 
+    if request.method == 'POST':
+        form = ProjectForm(request.POST, request.FILES, instance=project)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Project successfully updated!")
+            return redirect('project_list')
+        else:
+            messages.error(request, "There was an error with your form. Please check the fields and try again.")
+    else:
+        form = ProjectForm(instance=project)
 
-
+    return render(request, 'partial/modals/update_projects.html', {'form': form, 'project': project})
 
 
 
