@@ -11,14 +11,23 @@ from django.contrib import messages
 
 
 @login_required
-def add_content_data(request, component_id):
-    component = get_object_or_404(ComponentMapping, id=component_id)
+def add_content_data(request, component_id, menu_id):
+    component = ComponentMapping.objects.filter(id=component_id).first()
+    menu = Menu.objects.filter(id=menu_id).first()
+
+    if not component:
+        messages.error(request, "Component does not exists.")
+
+    if not menu:
+        messages.error(request, "Menu does not exists.")
+
     DynamicFormClass = generate_dynamic_form(component)
 
     if request.method == "POST":
         form = DynamicFormClass(request.POST, request.FILES)
         if form.is_valid():
             ContentData.objects.create(
+                menu = menu,
                 component=component,
                 data=form.cleaned_data
             )
@@ -28,7 +37,8 @@ def add_content_data(request, component_id):
     else:
         form = DynamicFormClass()
 
-    return render(request, "partials/modals/add_content_data.html", {"form": form, "component": component})
+    context = {"form": form, "component": component, "menu": menu}
+    return render(request, "partials/modals/add_content_data.html", context=context)
 
 
 # @login_required
