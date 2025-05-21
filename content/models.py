@@ -11,7 +11,8 @@ class ContentData(BaseModel):
     is_published = models.BooleanField(default=True)
 
     def __str__(self):
-        return f"Data for {self.component.component_name}"
+        return (f"Data for the {self.component.component_name if self.component.component_name else 'unknown component'} "
+                f"of {self.menu.menu_title if self.menu.menu_title else 'unknown menu'}")
 
     class Meta:
         db_table = 'content_data'
