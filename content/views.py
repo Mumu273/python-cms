@@ -54,6 +54,8 @@ def add_content_data(request, component_id, menu_id):
 @login_required
 def content_data_list(request, menu_id):
     menu_obj = Menu.objects.filter(id=menu_id).first()
+    if not menu_obj:
+        messages.error(request, "Menu does not exists.")
     content_qs = ContentData.active_objects.filter(menu=menu_id)
     context = {
         "menu": menu_obj,
