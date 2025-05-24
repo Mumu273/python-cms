@@ -52,8 +52,8 @@ def add_content_data(request, component_id, menu_id):
 #         return redirect('menu_list_view')
 
 @login_required
-def content_data_list(request, menu_id, component_id):
-    content_qs = ContentData.active_objects.filter(menu=menu_id, component=component_id)
+def content_data_list(request, menu_id):
+    content_qs = ContentData.active_objects.filter(menu=menu_id)
     context = {
         "contents": content_qs
     }
