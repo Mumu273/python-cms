@@ -48,6 +48,7 @@ CUSTOM_APPS = [
     "page_content",
     "authentication",
     "content",
+    "user"
 ]  # Add your custom apps here
 
 INSTALLED_LIBRARIES = [

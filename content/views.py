@@ -11,7 +11,7 @@ from django.contrib import messages
 
 
 @login_required
-def add_content_data(request, component_id, menu_id):
+def add_content_data(request, menu_id, component_id):
     component = ComponentMapping.objects.filter(id=component_id).first()
     menu = Menu.objects.filter(id=menu_id).first()
 
