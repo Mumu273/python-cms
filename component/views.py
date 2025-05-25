@@ -3,7 +3,6 @@ from django.contrib.auth.decorators import login_required
 from .models import ComponentMapping
 from .forms import ComponentMappingForm
 from django.contrib import messages
-from external.get_component_property import get_component_property
 
 @login_required
 def component_mapping_list(request):
