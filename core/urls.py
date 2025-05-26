@@ -43,7 +43,7 @@ urlpatterns = (
         path("projects/", include('project.urls')),
         path("menus/<uuid:project_id>/", include('menu.urls')),
         path("components/", include('component.urls')),
-        path("contents/<uuid:menu_id>/", include('content.urls')),
+        path("content/", include('content.urls')),
         path("user/", include('user.urls'))
     ]
     + swagger_urlpatterns
