@@ -1,5 +1,11 @@
+import os
+import uuid
+
+from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
+
+from core import settings
 from menu.models import Menu
 from .models import ContentData
 from django.contrib.auth.decorators import login_required
@@ -22,23 +28,43 @@ def add_content_data(request, menu_id, component_id):
     if request.method == "POST":
         form = DynamicFormClass(request.POST, request.FILES)
         if form.is_valid():
+            cleaned_data = form.cleaned_data
+            data_to_store = {}
+
+            for key, value in cleaned_data.items():
+                if isinstance(value, InMemoryUploadedFile):
+                    # Save the file manually and store the path
+                    file_obj = value
+                    file_name = f"{uuid.uuid4()}_{file_obj.name}"
+                    file_path = os.path.join("uploads", "content_data", file_name)
+
+                    # Save to media directory
+                    full_path = os.path.join(settings.MEDIA_ROOT, file_path)
+                    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+
+                    with open(full_path, 'wb+') as destination:
+                        for chunk in file_obj.chunks():
+                            destination.write(chunk)
+
+                    data_to_store[key] = request.build_absolute_uri()
+                else:
+                    data_to_store[key] = value
+
             try:
                 ContentData.objects.create(
                     menu=menu,
                     component=component,
-                    data=form.cleaned_data
+                    data=data_to_store
                 )
                 messages.success(request, f"Content added successfully for {component.component_name}!")
                 return redirect('content_data_list', menu_id=menu.id)
             except Exception as e:
                 messages.error(request, f"Error saving content: {str(e)}")
         else:
-            # Add form errors to messages
             for field, errors in form.errors.items():
                 for error in errors:
                     messages.error(request, f"{field}: {error}")
 
-    # For GET request or form errors, redirect back
     return redirect('content_data_list', menu_id=menu.id)
 
 
