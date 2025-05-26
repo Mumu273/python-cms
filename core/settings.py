@@ -45,7 +45,6 @@ CUSTOM_APPS = [
     "project",
     "menu",
     "component",
-    "page_content",
     "authentication",
     "content",
     "user"
@@ -170,8 +169,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Custom User model
 # AUTH_USER_MODEL = ""
-AUTH_USER_MODEL = 'auth.User'
+AUTH_USER_MODEL = 'user.UserModel'
 LOGIN_URL = '/login/'
+AUTHENTICATION_BACKENDS = [
+    'authentication.email_backend.EmailBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
 
 
 # File upload settings
