@@ -1,6 +1,8 @@
 from django.shortcuts import render, redirect
 from .forms import CustomUserCreationForm
+from django.contrib.auth.decorators import login_required
 
+@login_required
 def create_user(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
