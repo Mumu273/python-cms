@@ -1,7 +1,0 @@
-from django.apps import AppConfig
-
-
-class PageContentConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'page_content'
-    verbose_name = 'Page Content'
