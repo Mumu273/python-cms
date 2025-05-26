@@ -1,74 +1,107 @@
 from django.shortcuts import render, redirect, get_object_or_404
-
+from django.http import JsonResponse, HttpResponse
 from menu.models import Menu
 from .models import ContentData
 from django.contrib.auth.decorators import login_required
-
 from component.models import ComponentMapping
 from content.forms import generate_dynamic_form, ContentDataForm
 from django.contrib import messages
-
+from django.template.loader import render_to_string
+from django import forms
+import json
 
 
 @login_required
 def add_content_data(request, menu_id, component_id):
-    component = ComponentMapping.objects.filter(id=component_id).first()
-    menu = Menu.objects.filter(id=menu_id).first()
+    component = get_object_or_404(ComponentMapping, id=component_id)
+    menu = get_object_or_404(Menu, id=menu_id)
 
-    if not component:
-        messages.error(request, "Component does not exists.")
-
-    if not menu:
-        messages.error(request, "Menu does not exists.")
-
+    # Use your existing dynamic form generator
     DynamicFormClass = generate_dynamic_form(component)
 
     if request.method == "POST":
         form = DynamicFormClass(request.POST, request.FILES)
         if form.is_valid():
-            ContentData.objects.create(
-                menu = menu,
-                component=component,
-                data=form.cleaned_data
-            )
-            return redirect('content_data_list')
+            try:
+                ContentData.objects.create(
+                    menu=menu,
+                    component=component,
+                    data=form.cleaned_data
+                )
+                messages.success(request, f"Content added successfully for {component.component_name}!")
+                return redirect('content_data_list', menu_id=menu.id)
+            except Exception as e:
+                messages.error(request, f"Error saving content: {str(e)}")
         else:
-            messages.error(request, "There was an error with your form. Please check the fields and try again.")
-    else:
-        form = DynamicFormClass()
+            # Add form errors to messages
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
 
-    context = {"form": form, "component": component, "menu": menu}
-    return render(request, "partials/modals/add_content_data.html", context=context)
+    # For GET request or form errors, redirect back
+    return redirect('content_data_list', menu_id=menu.id)
 
-
-# @login_required
-# def select_menu(request, menu_id):
-#     try:
-#         menu = Menu.objects.get(id=menu_id)
-#         # Redirect to the menu listing page for the selected project
-#         return redirect('content_data_list_filter_by_menu', menu_id=menu.id)
-#     except Menu.DoesNotExist:
-#         # Handle the case where the project does not exist
-#         return redirect('menu_list_view')
 
 @login_required
 def content_data_list(request, menu_id):
-    menu_obj = Menu.objects.filter(id=menu_id).first()
-    if not menu_obj:
-        messages.error(request, "Menu does not exists.")
+    menu_obj = get_object_or_404(Menu, id=menu_id)
     content_qs = ContentData.active_objects.filter(menu=menu_id)
+
+    # Get all available components for the dropdown
+    components = ComponentMapping.objects.all().order_by('component_name')
+
     context = {
         "menu": menu_obj,
-        "contents": content_qs
+        "contents": content_qs,
+        "components": components
     }
     return render(request, "pageSection/page_content_list.html", context)
 
-# @login_required
-# def content_data_list_filter_by_component(request, component_id):
-#     component = get_object_or_404(ComponentMapping, id=component_id)
-#     content_qs = ContentData.objects.filter(component=component)
-#     context = {
-#         "contents": content_qs,
-#         "component": component
-#     }
-#     return render(request, "menus/menu_list.html", context)
+
+@login_required
+def get_component_form(request, component_id):
+    """AJAX endpoint to get dynamic form fields for a component"""
+    try:
+        component = get_object_or_404(ComponentMapping, id=component_id)
+
+        # Use your existing dynamic form generator
+        DynamicFormClass = generate_dynamic_form(component)
+        form = DynamicFormClass()
+
+        # Render form fields as HTML
+        form_html = ""
+        for field_name, field in form.fields.items():
+            form_html += f'<div class="mb-3">'
+            form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+
+            # Render the field with proper CSS classes
+            field.widget.attrs.update({'class': 'form-control'})
+            if isinstance(field.widget, forms.Textarea):
+                field.widget.attrs.update({'rows': 4})
+            elif isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs.update({'class': 'form-check-input'})
+                form_html += f'<div class="form-check">'
+                form_html += field.widget.render(field_name, None)
+                form_html += f'<label class="form-check-label" for="{field_name}">{field.label}</label>'
+                form_html += f'</div>'
+                form_html += '</div>'
+                continue
+
+            form_html += field.widget.render(field_name, None)
+
+            if field.help_text:
+                form_html += f'<div class="form-text">{field.help_text}</div>'
+            form_html += '</div>'
+
+        return JsonResponse({
+            'success': True,
+            'html': form_html,
+            'component_name': component.component_name,
+            'fields_count': len(form.fields)
+        })
+
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })

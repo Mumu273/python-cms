@@ -33,6 +33,17 @@
   .action-buttons .btn {
     margin: 0 2px;
   }
+  #addContentModal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  #componentSelect {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .form-select:focus {
+    border-color: #ff5722;
+    box-shadow: 0 0 0 0.2rem rgba(255, 87, 34, 0.25);
+  }
 </style>
 
 <!-- Header with Breadcrumb -->
@@ -66,9 +77,10 @@
     <h4 class="fw-bold mb-1">Contents for "{{ menu.menu_title }}"</h4>
     <p class="text-muted mb-0">Manage content items for this menu section</p>
   </div>
-  <a href="{% url 'add_content_data' menu.id %}" class="btn" style="background-color: #ff5722; color: white">
+
+  <button class="btn" style="background-color: #ff5722; color: white" data-bs-toggle="modal" data-bs-target="#addContentModal">
     <i class="fas fa-plus-circle me-1"></i> Add Content
-  </a>
+  </button>
 </div>
 
 <!-- Content Table -->
@@ -79,9 +91,9 @@
         <thead class="bg-custom-light">
           <tr>
             <th class="fw-semibold py-3">#</th>
-            <th class="fw-semibold py-3">Title</th>
-            <th class="fw-semibold py-3">Content Type</th>
-            <th class="fw-semibold py-3">Status</th>
+            <th class="fw-semibold py-3">Component</th>
+            <th class="fw-semibold py-3">Data Preview</th>
+            <th class="fw-semibold py-3">Created</th>
             <th class="fw-semibold py-3 text-center">Actions</th>
           </tr>
         </thead>
@@ -91,18 +103,20 @@
             <td class="py-3">{{ forloop.counter }}</td>
             <td class="py-3">
               <div>
-                <strong>{{ content.title }}</strong>
+                <strong>{{ content.component.component_name }}</strong>
               </div>
             </td>
             <td class="py-3">
-              {{ content.content_type|default:"Text" }}
+              <div class="text-truncate" style="max-width: 200px;">
+                {% if content.data %}
+                  {{ content.data|truncatechars:50 }}
+                {% else %}
+                  <em class="text-muted">No data</em>
+                {% endif %}
+              </div>
             </td>
             <td class="py-3">
-              {% if content.is_published %}
-                <span class="badge bg-success status-badge">Published</span>
-              {% else %}
-                <span class="badge bg-danger status-badge">Draft</span>
-              {% endif %}
+              {{ content.created_at|date:"M d, Y" }}
             </td>
             <td class="text-center py-3">
               <div class="action-buttons">
@@ -131,7 +145,7 @@
                   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                  Are you sure you want to delete "<strong>{{ content.title }}</strong>"? This action cannot be undone.
+                  Are you sure you want to delete this content? This action cannot be undone.
                 </div>
                 <div class="modal-footer">
                   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -152,12 +166,16 @@
       <p class="text-muted mb-4">
         There are no content items for "<strong>{{ menu.menu_title }}</strong>" yet.
       </p>
-      <a href="{% url 'add_content_data' menu.id %}" class="btn btn-primary">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addContentModal">
         <i class="fas fa-plus-circle me-1"></i> Create First Content
-      </a>
+      </button>
     </div>
   {% endif %}
 </div>
+
+<!-- Include the Add Content Modal -->
+{% include 'partials/modals/add_content_data.html' %}
+
 {% else %}
 <!-- Menu not found message -->
 <div class="alert alert-danger" role="alert">
@@ -165,22 +183,5 @@
   Menu does not exist.
 </div>
 {% endif %}
-
-<!-- Back Button -->
-<div class="mt-4">
-  <a href="javascript:history.back()" class="btn btn-outline-secondary">
-    <i class="fas fa-arrow-left me-1"></i> Back
-  </a>
-</div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Initialize tooltips
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
-</script>
 
 {% endblock %}

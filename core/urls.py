@@ -37,14 +37,14 @@ ckeditor_urlpatterns = [path("ckeditor5/", include("django_ckeditor_5.urls"))]
 
 urlpatterns = (
    [
-        path("admin/", admin.site.urls),
-        # Include authentication URLs
-        path("", include('authentication.urls')),
-        path("projects/", include('project.urls')),
-        path("menus/<uuid:project_id>/", include('menu.urls')),
-        path("components/", include('component.urls')),
-        path("contents/<uuid:menu_id>/", include('content.urls')),
+       path("admin/", admin.site.urls),
+       path("", include('authentication.urls')),
+       path("projects/", include('project.urls')),
+       path("menus/<uuid:project_id>/", include('menu.urls')),
+       path("components/", include('component.urls')),
+       path('content/', include('content.urls')),  # Add this line instead
     ]
+
     + swagger_urlpatterns
     + api_urlpatterns
     + ckeditor_urlpatterns
