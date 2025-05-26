@@ -44,10 +44,8 @@ urlpatterns = (
         path("menus/<uuid:project_id>/", include('menu.urls')),
         path("components/", include('component.urls')),
         path("contents/<uuid:menu_id>/", include('content.urls')),
-        path("user/", include('user.urls')),
-       path('content/', include('content.urls')),  # Add this line instead
+        path("user/", include('user.urls'))
     ]
-
     + swagger_urlpatterns
     + api_urlpatterns
     + ckeditor_urlpatterns
