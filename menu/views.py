@@ -88,7 +88,7 @@ def update_menu_view(request, project_id, menu_id):
                 return redirect('menu_list', project_id=project.id)
         else:
             # Form validation errors
-            error_msg = "Menu could not be added."
+            error_msg = "Menu could not be updated."
             for field, errors in form.errors.items():
                 error_msg += f" {''.join(errors)}"
 
