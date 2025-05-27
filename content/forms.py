@@ -3,19 +3,21 @@ from content.models import ContentData
 from component.models import ComponentMapping
 from external.exclude import exclude_list
 
+from django import forms
+
 FIELD_TYPE_MAPPING = {
     "text": forms.CharField,
     "number": forms.IntegerField,
     "textarea": forms.CharField,
     "image": forms.ImageField,
-    "url" : forms.URLField,
+    "url": forms.URLField,
     "boolean": forms.BooleanField,
     "date": forms.DateField,
-    "email": forms.EmailField
+    "email": forms.EmailField,
     # Add more field types as needed
 }
 
-def generate_dynamic_form(component_mapping: ComponentMapping):
+def generate_dynamic_form(component_mapping: ComponentMapping, initial_data=None):
     fields = {}
 
     for prop in component_mapping.component_properties:
@@ -24,13 +26,19 @@ def generate_dynamic_form(component_mapping: ComponentMapping):
 
         form_field_class = FIELD_TYPE_MAPPING.get(field_type)
         if form_field_class:
-            kwargs = {"label": field_name.capitalize(), "required": False}
-            if field_type == "TextField":
-                kwargs["widget"] = forms.Textarea
+            kwargs = {
+                "label": field_name.capitalize(),
+                "required": False,
+                "initial": initial_data.get(field_name) if initial_data else None
+            }
+
+            if field_type == "textarea":
+                kwargs["widget"] = forms.Textarea()
+
             fields[field_name] = form_field_class(**kwargs)
 
-    DynamicComponentForm = type("DynamicComponentForm", (forms.Form,), fields)
-    return DynamicComponentForm
+    return type("DynamicComponentForm", (forms.Form,), fields)
+
 
 
 

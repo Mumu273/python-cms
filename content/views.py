@@ -69,6 +69,64 @@ def add_content_data(request, menu_id, component_id):
 
 
 @login_required
+def update_content_data(request, content_id):
+    content_data = get_object_or_404(ContentData, id=content_id)
+    component = content_data.component
+    menu = content_data.menu
+
+    if request.method == "POST":
+        DynamicFormClass = generate_dynamic_form(component)
+        form = DynamicFormClass(request.POST, request.FILES)
+
+        if form.is_valid():
+            cleaned_data = form.cleaned_data
+            data_to_store = {}
+
+            for key, value in cleaned_data.items():
+                if isinstance(value, InMemoryUploadedFile):
+                    file_obj = value
+                    file_name = f"{uuid.uuid4()}_{file_obj.name}"
+                    file_path = os.path.join("uploads", "content_data", file_name)
+
+                    full_path = os.path.join(settings.MEDIA_ROOT, file_path)
+                    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+
+                    with open(full_path, 'wb+') as destination:
+                        for chunk in file_obj.chunks():
+                            destination.write(chunk)
+
+                    # Save full URL path to the file
+                    data_to_store[key] = request.build_absolute_uri(settings.MEDIA_URL + file_path)
+                else:
+                    data_to_store[key] = value
+
+            try:
+                content_data.data = data_to_store
+                content_data.save()
+                messages.success(request, f"Content updated successfully for {component.component_name}!")
+                return redirect('content_data_list', menu_id=menu.id)
+            except Exception as e:
+                messages.error(request, f"Error updating content: {str(e)}")
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
+
+    else:
+        # Generate the form with initial data from content_data.data
+        DynamicFormClass = generate_dynamic_form(component, initial_data=content_data.data)
+        form = DynamicFormClass()
+
+    return render(request, 'partials/modals/update_content_modal.html', {
+        'form': form,
+        'menu': menu,
+        'component': component,
+        'content_data': content_data,
+    })
+
+
+
+@login_required
 def content_data_list(request, menu_id):
     menu_obj = get_object_or_404(Menu, id=menu_id)
     content_qs = ContentData.active_objects.filter(menu=menu_id)

@@ -6,4 +6,5 @@ urlpatterns = [
     path('add_content_data/<uuid:menu_id>/<uuid:component_id>/', views.add_content_data, name='add_content_data'),
     path('content_data_list/<uuid:menu_id>/', views.content_data_list, name='content_data_list'),
     path('get_component_form/<uuid:component_id>/', views.get_component_form, name='get_component_form'),
+    path('update_content_data/<uuid:content_id>/', views.update_content_data, name='update_content_data'),
 ]
