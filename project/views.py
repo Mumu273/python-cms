@@ -43,7 +43,7 @@ def update_project(request, project_id):
     else:
         form = ProjectForm(instance=project)
 
-    return render(request, 'partial/modals/update_projects.html', {'form': form, 'project': project})
+    return render(request, 'partials/modals/update_project_modal.html', {'form': form, 'project': project})
 
 
 
