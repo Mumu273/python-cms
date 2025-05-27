@@ -52,7 +52,7 @@ def add_menu_view(request, project_id):
                 return redirect('menu_list', project_id=project_id)
         else:
             # Form validation errors
-            error_msg = "Menu could not be added."
+            error_msg = "Menu could not be updated."
             for field, errors in form.errors.items():
                 error_msg += f" {''.join(errors)}"
 
@@ -61,6 +61,44 @@ def add_menu_view(request, project_id):
 
     # For GET requests, redirect to menu list
     return redirect('menu_list', project_id=project_id)
+
+
+@login_required
+def update_menu_view(request, project_id, menu_id):
+    menu = Menu.objects.filter(id=menu_id).first()
+    if not menu:
+        messages.error(request, "Menu does not exist.")
+    project = Project.objects.filter(id=menu.project.id).first()
+    if not project:
+        messages.error(request, "Project does not exist.")
+
+    if request.method == 'POST':
+        form = MenuForm(request.POST, request.FILES, instance=menu)
+        if form.is_valid():
+            menu = form.save(commit=False)
+            menu.project = project
+
+            try:
+                menu.save()
+                messages.success(request, "Menu successfully added!")
+                return redirect('menu_list', project_id=project.id)
+            except ValidationError as e:
+                # Add error message and redirect to menu list
+                messages.error(request, f"Menu could not be added: Slug already exists. Please use a different title or provide a custom slug.")
+                return redirect('menu_list', project_id=project.id)
+        else:
+            # Form validation errors
+            error_msg = "Menu could not be added."
+            for field, errors in form.errors.items():
+                error_msg += f" {''.join(errors)}"
+
+            messages.error(request, error_msg)
+            return redirect('menu_list', project_id=project.id)
+    else:
+        form = MenuForm(instance=menu)
+
+    # For GET requests, redirect to menu list
+    return render(request, 'partials/modals/update_menu_modal.html', {'form': form, 'project': project})
 
 
 

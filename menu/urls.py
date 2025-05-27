@@ -14,4 +14,5 @@ urlpatterns = [
     # path('select_project/', views.select_project, name='select_project'),
     path('menu_list/', views.menu_list_view, name='menu_list'),
     path('add_menu/', views.add_menu_view, name='add_menu'),
+    path('update_menu/<uuid:menu_id>/', views.update_menu_view, name='add_menu'),
 ]
