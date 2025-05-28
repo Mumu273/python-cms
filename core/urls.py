@@ -45,7 +45,8 @@ urlpatterns = (
         path("menus/<uuid:project_id>/", include('menu.urls')),
         path("components/", include('component.urls')),
         path("content/", include('content.urls')),
-        path("user/", include('user.urls'))
+        path("user/", include('user.urls')),
+        path("web_api/", include('web_api.urls')),
     ]
     + swagger_urlpatterns
     + api_urlpatterns
