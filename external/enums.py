@@ -69,6 +69,7 @@ class BaseEnum(Enum):
         for key in cls:
             if key.value == value:
                 return key.name
+        return None
 
     @classmethod
     def jsonify(cls):
@@ -85,6 +86,12 @@ class BaseEnum(Enum):
                     full_source_name += portion.capitalize()
             enum_dict[key.value] = full_source_name
         return enum_dict
+
+
+class UserRole(BaseEnum):
+    SUPER_ADMIN = 'super_admin'
+    ADMIN = 'admin'
+    API_USER = 'api_user'
 
 
 class MenuStatus(BaseEnum):
