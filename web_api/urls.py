@@ -4,7 +4,7 @@ from .views import ProjectAPIView
 
 router = DefaultRouter()
 
-router.register('project/<str:project_code>', ProjectAPIView, basename='project')
+# router.register('project/<str:project_code>', ProjectAPIView, basename='project')
 
 urlpatterns = [
      path(r'', include(router.urls)),
