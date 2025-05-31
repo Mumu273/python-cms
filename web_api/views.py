@@ -3,16 +3,19 @@ from django.shortcuts import render
 from rest_framework.viewsets import ReadOnlyModelViewSet
 from project.models import Project
 from .serializers import ProjectSerializer
-from rest_framework import permissions, status
+from rest_framework import status
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 @extend_schema(tags=['Project'])
 class ProjectAPIView(ReadOnlyModelViewSet):
     model_class = Project
     queryset = model_class.objects.all()
     serializer_class = ProjectSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
     lookup_field = 'id'
 
     def get_queryset(self, project_code):
