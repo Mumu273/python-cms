@@ -235,7 +235,7 @@ CKEDITOR_CONFIGS = {
 
 # Spectacular settings for API schema generation
 SPECTACULAR_SETTINGS = {
-    "TITLE": "REST API",
+    "TITLE": "Bulipe",
     "DESCRIPTION": "A fine product built with Django",
     "VERSION": "1.0.0",
     "SWAGGER_UI_SETTINGS": {
