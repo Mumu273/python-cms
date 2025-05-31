@@ -2,7 +2,7 @@ import os
 from django.utils.translation import gettext_lazy as _
 from datetime import timedelta
 from pathlib import Path
-from decouple import config
+from decouple import config, Csv
 
 # Define the base directory of the project
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -185,19 +185,43 @@ SESSION_COOKIE_AGE = 30000
 
 
 # JWT configuration
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=60),
-    "ROTATE_REFRESH_TOKENS": True,
-    "BLACKLIST_AFTER_ROTATION": True,
-    "UPDATE_LAST_LOGIN": True,
-    "ALGORITHM": "HS256",
-    "SIGNING_KEY": SECRET_KEY,
-    "AUTH_HEADER_TYPES": ("Bearer",),
-    "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
-    "USER_ID_FIELD": "id",
-    "USER_ID_CLAIM": "user_id",
-}
+# SIMPLE_JWT = {
+#     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
+#     "REFRESH_TOKEN_LIFETIME": timedelta(days=60),
+#     "ROTATE_REFRESH_TOKENS": True,
+#     "BLACKLIST_AFTER_ROTATION": True,
+#     "UPDATE_LAST_LOGIN": True,
+#     "ALGORITHM": "HS256",
+#     "SIGNING_KEY": SECRET_KEY,
+#     "AUTH_HEADER_TYPES": ("Bearer",),
+#     "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
+#     "USER_ID_FIELD": "id",
+#     "USER_ID_CLAIM": "user_id",
+#     "SERVE_INCLUDE_SCHEMA": True,
+#     "SERVE_PUBLIC": True,
+#     "USE_SESSION_AUTH": False,
+# }
+
+try:
+    SIMPLE_JWT = {
+        "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(config("ACCESS_TOKEN_LIFETIME_MINUTES", default=5))),
+        "REFRESH_TOKEN_LIFETIME": timedelta(days=int(config("REFRESH_TOKEN_LIFETIME_DAYS", default=60))),
+        "ROTATE_REFRESH_TOKENS": config("ROTATE_REFRESH_TOKENS", cast=bool, default=True),
+        "BLACKLIST_AFTER_ROTATION": config("BLACKLIST_AFTER_ROTATION", cast=bool, default=True),
+        "UPDATE_LAST_LOGIN": config("UPDATE_LAST_LOGIN", cast=bool, default=True),
+        "ALGORITHM": config("JWT_ALGORITHM", default="HS256"),
+        "SIGNING_KEY": config("JWT_SIGNING_KEY", default=SECRET_KEY),
+        "AUTH_HEADER_TYPES": tuple(config("AUTH_HEADER_TYPES", cast=Csv(), default="Bearer")),
+        "AUTH_HEADER_NAME": config("AUTH_HEADER_NAME", default="HTTP_AUTHORIZATION"),
+        "USER_ID_FIELD": config("USER_ID_FIELD", default="id"),
+        "USER_ID_CLAIM": config("USER_ID_CLAIM", default="user_id"),
+        "SERVE_INCLUDE_SCHEMA": config("SERVE_INCLUDE_SCHEMA", cast=bool, default=True),
+        "SERVE_PUBLIC": config("SERVE_PUBLIC", cast=bool, default=True),
+        "USE_SESSION_AUTH": config("USE_SESSION_AUTH", cast=bool, default=False),
+    }
+except Exception as e:
+    print("SIMPLE_JWT config error:", e)
+
 
 # CKEditor configuration
 CKEDITOR_BASEPATH = "/static/ckeditor/ckeditor/"
