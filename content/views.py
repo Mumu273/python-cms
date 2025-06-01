@@ -46,7 +46,7 @@ def add_content_data(request, menu_id, component_id):
                         for chunk in file_obj.chunks():
                             destination.write(chunk)
 
-                    data_to_store[key] = request.build_absolute_uri()
+                    data_to_store[key] = request.build_absolute_uri(settings.MEDIA_URL + file_path)
                 else:
                     data_to_store[key] = value
 

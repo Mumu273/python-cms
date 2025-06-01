@@ -29,5 +29,8 @@ class ProjectAPIView(ReadOnlyModelViewSet):
     def list(self, request, *args, **kwargs):
         queryset = self.get_queryset(project_code=kwargs['project_code'])
         serializer_class = self.get_serializer_class()
-        return Response(serializer_class(queryset, many=False, context={'request': self.request}).data, status=status.HTTP_200_OK)
+        data = {
+            kwargs['project_code']: serializer_class(queryset, many=False, context={'request': self.request}).data
+        }
+        return Response(data, status=status.HTTP_200_OK)
 
