@@ -25,8 +25,7 @@
         <a
           href="{% url 'project_list' %}"
           class="text-secondary text-decoration-none"
-          >Project</a
-        >
+        >Project</a>
       </li>
       <li
         class="breadcrumb-item active text-danger fw-semibold"
@@ -69,11 +68,11 @@
         <td class="py-3">{{ menu.menu_title }}</td>
         <td class="py-3">{{ menu.menu_slug }}</td>
         <td class="py-3">
-         {% if menu.is_published %}
+          {% if menu.is_published %}
             <span class="badge bg-success">Published</span>
-              {% else %}
-          <span class="badge bg-danger">Draft</span>
-              {% endif %}
+          {% else %}
+            <span class="badge bg-danger">Draft</span>
+          {% endif %}
         </td>
         <td class="text-center py-3">
           <a
@@ -84,14 +83,15 @@
           >
             <i class="fas fa-cog"></i>
           </a>
-          <a
-            href="#"
+          <button
+            type="button"
             class="btn btn-sm btn-outline-primary border-0"
-            data-bs-toggle="tooltip"
+            data-bs-toggle="modal"
+            data-bs-target="#updateMenuModal{{ menu.id }}"
             title="Edit"
           >
             <i class="fas fa-edit"></i>
-          </a>
+          </button>
           <button
             class="btn btn-sm btn-outline-danger border-0"
             data-bs-toggle="tooltip"
@@ -101,6 +101,10 @@
           </button>
         </td>
       </tr>
+      <!-- Include update modal for each menu -->
+      {% with menu=menu %}
+        {% include 'partials/modals/update_menu_modal.html' %}
+      {% endwith %}
       {% endfor %}
       {% else %}
       <tr>
