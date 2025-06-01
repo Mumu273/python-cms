@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from .models import ComponentMapping
 from .forms import ComponentMappingForm
 from django.contrib import messages
+from external.enums import ComponentEnum
 
 @login_required
 def component_mapping_list(request):
@@ -24,7 +25,7 @@ def add_component_mapping(request):
             return redirect('component_mapping_list')
         else:
             messages.error(request, "There was an error with your form. Please check the fields and try again.")
-    return render(request, 'partial/modals/add_component_mapping_modal.html')
+    return render(request, 'partial/modals/add_component_mapping_modal.html', {"component_name": ComponentEnum.values()})
 
 
 @login_required
