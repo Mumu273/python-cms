@@ -112,3 +112,5 @@ class ComponentEnum(BaseEnum):
     PRODUCT = 'product'
     HEADER = 'footer'
     CONTACT = 'contact'
+    ABOUT_US = 'about_us'
+    MISSION_VISION = 'mission_vision'
