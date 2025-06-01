@@ -37,7 +37,7 @@
               required
             >
               <option value="" selected disabled>Select Component Type</option>
-              {% for enum_value in component_enum_values %}
+              {% for enum_value in component_name %}
                 <option value="{{ enum_value }}">{{ enum_value|upper }}</option>
               {% endfor %}
             </select>
