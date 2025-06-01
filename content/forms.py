@@ -9,12 +9,12 @@ FIELD_TYPE_MAPPING = {
     "text": forms.CharField,
     "number": forms.IntegerField,
     "textarea": forms.CharField,
+    "textbox": forms.CharField,
     "image": forms.ImageField,
     "url": forms.URLField,
     "boolean": forms.BooleanField,
     "date": forms.DateField,
     "email": forms.EmailField,
-    # Add more field types as needed
 }
 
 def generate_dynamic_form(component_mapping: ComponentMapping, initial_data=None):
@@ -32,7 +32,7 @@ def generate_dynamic_form(component_mapping: ComponentMapping, initial_data=None
                 "initial": initial_data.get(field_name) if initial_data else None
             }
 
-            if field_type == "textarea":
+            if field_type in ["textarea", "textbox"]:
                 kwargs["widget"] = forms.Textarea()
 
             fields[field_name] = form_field_class(**kwargs)
