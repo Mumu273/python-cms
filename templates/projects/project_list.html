@@ -1,5 +1,7 @@
-{% extends 'layouts/dashboard_base.html' %} {% block title %}Project List -
-btSmd{% endblock %} {% block content %} {% load static %}
+{% extends 'layouts/dashboard_base.html' %}
+{% block title %}Project List - btSmd{% endblock %}
+{% block content %}
+{% load static %}
 <style>
   .add-project {
     margin-top: 1rem;
@@ -11,12 +13,14 @@ btSmd{% endblock %} {% block content %} {% load static %}
   }
   .btn-outline-primary {
     border: 1px solid #003366;
-    color: #003366; /* Base text color */
+    color: #003366;
   }
-
   .btn-outline-primary:hover {
     background-color: #003366;
-    color: white; /* Text color on hover */
+    color: white;
+  }
+  .profile-link {
+    margin: 0px;
   }
 </style>
 
@@ -27,10 +31,7 @@ btSmd{% endblock %} {% block content %} {% load static %}
       <li class="breadcrumb-item">
         <a href="#" class="text-secondary text-decoration-none">Dashboard</a>
       </li>
-      <li
-        class="breadcrumb-item active text-danger fw-semibold"
-        aria-current="page"
-      >
+      <li class="breadcrumb-item active text-danger fw-semibold" aria-current="page">
         Projects
       </li>
     </ol>
@@ -55,19 +56,32 @@ btSmd{% endblock %} {% block content %} {% load static %}
     <h5 class="mb-3">Projects</h5>
   </div>
 
-  {% if projects %} {% for project in projects %}
+  {% if projects %}
+  {% for project in projects %}
   <div class="col-md-3 mb-4">
     <div class="card">
       <div class="card-body">
         <div class="d-flex align-items-center justify-content-between">
-          <div><img
-            src="{% if project.icon %}{{ project.icon.url }}{% else %}{% static 'assets/images/bulipe_icon.svg' %}{% endif %}"
-            alt="{{ project.full_name }} Icon"
-            class="img-fluid rounded-circle"
+          <div>
+            <img
+              src="{% if project.icon %}{{ project.icon.url }}{% else %}{% static 'assets/images/bulipe_icon.svg' %}{% endif %}"
+              alt="{{ project.full_name }} Icon"
+              class="img-fluid rounded-circle"
               style="max-width: 40px; height: 40px; object-fit: cover;"
-
-          /></div>
-          <a href="#" class="profile-link">Profile</a>
+            />
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn text-muted p-0"
+              data-bs-toggle="modal"
+              data-bs-target="#updateProjectModal{{ project.id }}"
+              title="Edit Project"
+            >
+              <i class="fas fa-edit"></i>
+            </button>
+            <a href="#" class="profile-link">Profile</a>
+          </div>
         </div>
         <h5 class="card-title mt-3">{{ project.full_name }}</h5>
         <p class="text-muted mb-2">
@@ -80,13 +94,17 @@ btSmd{% endblock %} {% block content %} {% load static %}
           <a
             href="{% url 'menu_list' project.id %}"
             class="btn btn-outline-primary rounded-pill fw-semibold px-4"
-            >Go Setup</a
-          >
+          >Go Setup</a>
         </div>
       </div>
     </div>
+    <!-- Include update modal for each project -->
+    {% with project=project %}
+      {% include 'partials/modals/update_project_modal.html' %}
+    {% endwith %}
   </div>
-  {% endfor %} {% else %}
+  {% endfor %}
+  {% else %}
   <div class="col-12">
     <div class="alert alert-info">
       No projects found. Click "Add Project" to create your first project.
@@ -94,4 +112,6 @@ btSmd{% endblock %} {% block content %} {% load static %}
   </div>
   {% endif %}
 </div>
-{% include 'partials/modals/add_project_modal.html' %} {% endblock %}
+
+{% include 'partials/modals/add_project_modal.html' %}
+{% endblock %}
