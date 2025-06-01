@@ -37,17 +37,9 @@
               required
             >
               <option value="" selected disabled>Select Component Type</option>
-              <option value="hero_section">HERO_SECTION</option>
-              <option value="feature">FEATURE</option>
-              <option value="slider">SLIDER</option>
-              <option value="list">LIST</option>
-              <option value="faq">FAQ</option>
-              <option value="gallery">GALLERY</option>
-              <option value="testimonial">TESTIMONIAL</option>
-              <option value="profile">PROFILE</option>
-              <option value="product">PRODUCT</option>
-              <option value="header">HEADER</option>
-              <option value="contact">CONTACT</option>
+              {% for enum_value in component_enum_values %}
+                <option value="{{ enum_value }}">{{ enum_value|upper }}</option>
+              {% endfor %}
             </select>
           </div>
 
