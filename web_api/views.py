@@ -19,8 +19,12 @@ class ProjectAPIView(ReadOnlyModelViewSet):
     lookup_field = 'id'
 
     def get_queryset(self, project_code):
-        queryset = self.model_class.objects.filter(project_code__icontains=project_code).first()
-        return queryset
+        queryset = self.model_class.objects.all()
+        for obj in queryset:
+            if obj.project_code in project_code:
+                return obj
+        return None
+
 
     def get_serializer_class(self):
         serializer_class = ProjectSerializer
