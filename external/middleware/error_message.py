@@ -22,9 +22,13 @@ class GlobalExceptionMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+
         response = self.get_response(request)
-        error_message = error_message_mapping.get(str(response.status_code), None)
-        if error_message:
-            context = {"error_message": error_message}
-            return render(request, "partials/error_message.html",context)
+
+        full_url = request.build_absolute_uri()
+        if not "web_api/" in full_url:
+            error_message = error_message_mapping.get(str(response.status_code), None)
+            if error_message:
+                context = {"error_message": error_message}
+                return render(request, "partials/error_message.html",context)
         return response
