@@ -1,0 +1,37 @@
+{% extends 'layouts/auth_base.html' %}
+
+{% block title %}Error - btSmd{% endblock %}
+
+{% block content %}
+<!-- Modal -->
+<div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="errorModalLabel">Error</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          {{ error_message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="{% url 'home' %}" class="btn btn-primary">Return to Home</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript to auto-show the modal -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var errorModal = new bootstrap.Modal(document.getElementById('errorModal'), {
+      backdrop: 'static',
+      keyboard: false
+    });
+    errorModal.show();
+  });
+</script>
+{% endblock %}
