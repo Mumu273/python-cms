@@ -25,3 +25,11 @@ media
 
 # logger file
 requests.log
+
+db
+
+docker-compose
+
+Dockerfile
+
+entrypoint

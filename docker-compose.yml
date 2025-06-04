@@ -1,12 +1,26 @@
 version: '3.8'
 
 services:
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin@123
+      POSTGRES_DB: bulipe_tech_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
   app:
     container_name: django_app
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    depends_on:
+      - db
     volumes:
       - './media:/code/media:rw'
       - '/var/log/django/logs:/code/logs:rw'
@@ -14,3 +28,13 @@ services:
       - '/srv/www/django/media:/srv/www/django/media:rwx'
     ports:
       - "8000:8000"
+    entrypoint: ["sh", "entrypoint.sh"]
+    environment:
+      DB_NAME: bulipe_tech_db
+      DB_USER: postgres
+      DB_PASSWORD: admin@123
+      DB_HOST: db
+      DB_PORT: 5432
+
+volumes:
+  pgdata:

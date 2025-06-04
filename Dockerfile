@@ -19,10 +19,13 @@ RUN mkdir -p /srv/www/mas
 # Copy static files into the server folder
 COPY static /srv/www/mas/
 
+RUN apt-get update && apt-get install -y netcat && rm -rf /var/lib/apt/lists/*
+
+
 # Apply migrations and collect static files
-RUN python manage.py makemigrations && \
-    python manage.py migrate && \
-    python manage.py collectstatic --no-input
+# RUN python manage.py makemigrations && \
+#     python manage.py migrate && \
+#     python manage.py collectstatic --no-input
 
 # Use Gunicorn as the application server
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "core.wsgi:application"]
