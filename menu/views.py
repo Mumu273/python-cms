@@ -25,7 +25,7 @@ from .forms import MenuForm
 def menu_list_view(request, project_id):
    
     project = get_object_or_404(Project, id=project_id)
-    menu_qs = Menu.objects.filter(project=project)
+    menu_qs = Menu.objects.filter(project=project, is_active=True)
     context = {
         "menus": menu_qs,
         "project": project
@@ -108,7 +108,8 @@ def delete_menu(request, project_id, menu_id):
         messages.error(request, "Menu not found. Try with a valid menu id.")
 
     if request.method == "POST":
-        menu.delete()
+        menu.is_active = False
+        menu.save()
         messages.success(request, "Menu successfully deleted!")
         return redirect("menu_list", project_id=project_id)
     return render(request, 'menus/delete_menu.html', {"menu": menu, "project_id": project_id})

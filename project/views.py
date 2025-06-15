@@ -8,7 +8,7 @@ from django.http import HttpResponse, HttpResponseBadRequest
 
 @login_required
 def project_list_view(request):
-    project_qs = Project.objects.all()
+    project_qs = Project.objects.filter(is_active=True)
     context = {"projects": project_qs}
     return render(request, "projects/project_list.html", context)
     # return render(request, "dashboard/index.html", context)
@@ -53,7 +53,8 @@ def delete_project(request, project_id):
         messages.error(request, "Project not found. Try with a valid project id.")
 
     if request.method == "POST":
-        project.delete()
+        project.is_active = False
+        project.save()
         messages.success(request, "Project successfully deleted!")
         return redirect("project_list")
     return render(request, 'projects/delete_project.html', {"project": project})
