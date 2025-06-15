@@ -1,0 +1,7 @@
+<h2>Are you sure you want to delete content of the "{{ content.menu.menu_title }}" of the "{{ content.component.component_name }}"?</h2>
+
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">Yes, Delete</button>
+  <a href="{% url 'content_data_list' menu_id=content.menu.id %}">Cancel</a>
+</form>

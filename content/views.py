@@ -189,3 +189,18 @@ def get_component_form(request, component_id):
             'success': False,
             'error': str(e)
         })
+
+
+@login_required
+def delete_content(request, content_id):
+    content = ContentData.objects.filter(id=content_id).first()
+    if not content:
+        messages.error(request, "Content not found. Try with a valid project id.")
+
+    if request.method == "POST":
+        content.is_active = False
+        content.save()
+        messages.success(request, "Content successfully deleted!")
+        return redirect("content_data_list", menu_id=content.menu.id)
+    return render(request, 'contents/delete_content.html', {"content": content})
+
