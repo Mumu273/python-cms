@@ -45,6 +45,8 @@ def update_project(request, project_id):
 
     return render(request, 'partials/modals/update_project_modal.html', {'form': form, 'project': project})
 
+
+@login_required
 def delete_project(request, project_id):
     project = Project.objects.filter(id=project_id).first()
     if not project:
