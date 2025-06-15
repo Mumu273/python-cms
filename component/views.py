@@ -8,7 +8,7 @@ from external.enums import ComponentEnum
 
 @login_required
 def component_mapping_list(request):
-    component_mapping_qs = ComponentMapping.objects.all().values()
+    component_mapping_qs = ComponentMapping.objects.filter(is_active=True).values()
 
     context = {
         "component_mapping": list(component_mapping_qs),
@@ -63,5 +63,19 @@ def update_component_view(request, component_id):
 
     # For GET requests, redirect to menu list
     return render(request, 'partials/modals/update_component_modal.html', {'form': form, 'component': component})
+
+
+@login_required
+def delete_component(request, component_id):
+    component = ComponentMapping.objects.filter(id=component_id).first()
+    if not component:
+        messages.error(request, "Component not found. Try with a valid project id.")
+
+    if request.method == "POST":
+        component.is_active = False
+        component.save()
+        messages.success(request, "Component successfully deleted!")
+        return redirect("component_mapping_list")
+    return render(request, 'component/delete_component.html', {"component": component})
 
 
