@@ -101,6 +101,19 @@ def update_menu_view(request, project_id, menu_id):
     return render(request, 'partials/modals/update_menu_modal.html', {'form': form, 'project': project})
 
 
+@login_required
+def delete_menu(request, project_id, menu_id):
+    menu = Menu.objects.filter(id=menu_id).first()
+    if not menu:
+        messages.error(request, "Menu not found. Try with a valid menu id.")
+
+    if request.method == "POST":
+        menu.delete()
+        messages.success(request, "Menu successfully deleted!")
+        return redirect("menu_list", project_id=project_id)
+    return render(request, 'menus/delete_menu.html', {"menu": menu, "project_id": project_id})
+
+
 
 # @login_required
 # def menu_list_view(request, project_id):
