@@ -17,14 +17,17 @@ def project_list_view(request):
 @login_required
 def add_project(request):
     if request.method == 'POST':
+
         form = ProjectForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
             messages.success(request, "Project successfully added!")
-            return redirect('project_list')
         else:
-            messages.error(request, "There was an error with your form. Please check the fields and try again.")
-    return render(request, 'partial/modals/add_project_modal.html')
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{error}")
+        return redirect('project_list')
+    return render(request, 'partials/modals/add_project_modal.html')
 
 
 
