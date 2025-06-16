@@ -52,11 +52,9 @@ def add_menu_view(request, project_id):
                 return redirect('menu_list', project_id=project_id)
         else:
             # Form validation errors
-            error_msg = "Menu could not be updated."
             for field, errors in form.errors.items():
-                error_msg += f" {''.join(errors)}"
-
-            messages.error(request, error_msg)
+                for error in errors:
+                    messages.error(request, f"{error}")
             return redirect('menu_list', project_id=project_id)
 
     # For GET requests, redirect to menu list
