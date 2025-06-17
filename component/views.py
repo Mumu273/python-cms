@@ -8,10 +8,10 @@ from external.enums import ComponentEnum
 
 @login_required
 def component_mapping_list(request):
-    component_mapping_qs = ComponentMapping.objects.filter(is_active=True).values()
+    component_mapping_qs = ComponentMapping.objects.filter(is_active=True)
 
     context = {
-        "component_mapping": list(component_mapping_qs),
+        "component_mapping": component_mapping_qs,
         "component_name": ComponentEnum.values()
     }
     return render(request, 'component/component_mapping.html', context)
