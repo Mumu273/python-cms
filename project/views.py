@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from .models import Project
+from .models import Project, ProjectCategory
 from .form import ProjectForm
 from django.http import HttpResponse, HttpResponseBadRequest
 
@@ -9,7 +9,8 @@ from django.http import HttpResponse, HttpResponseBadRequest
 @login_required
 def project_list_view(request):
     project_qs = Project.objects.filter(is_active=True)
-    context = {"projects": project_qs}
+    form = ProjectForm()
+    context = {"projects": project_qs, "form": form}
     return render(request, "projects/project_list.html", context)
     # return render(request, "dashboard/index.html", context)
 
@@ -27,7 +28,11 @@ def add_project(request):
                 for error in errors:
                     messages.error(request, f"{error}")
         return redirect('project_list')
-    return render(request, 'partials/modals/add_project_modal.html')
+    else:
+        form = ProjectForm()
+    project_category = ProjectCategory.objects.filter(is_active=True)
+    context = {"form": form, "category": project_category}
+    return render(request, 'partials/modals/add_project_modal.html', context)
 
 
 
