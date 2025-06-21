@@ -7,7 +7,8 @@ from menu.models import Menu
 class ContentData(BaseModel):
     component = models.ForeignKey(ComponentMapping, on_delete=models.CASCADE, blank=True, null=True)
     menu = models.ForeignKey(Menu, on_delete=models.CASCADE, blank=True, null=True)
-    data = models.JSONField(blank=True, null=True)
+    data_single = models.JSONField(blank=True, null=True)
+    data_group = models.JSONField(blank=True, null=True)
     is_published = models.BooleanField(default=True)
 
     def __str__(self):

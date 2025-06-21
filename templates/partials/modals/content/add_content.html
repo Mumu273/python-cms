@@ -1,0 +1,15 @@
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  {% if form_single %}
+    <h4>Single Component</h4>
+    {{ form_single.as_p }}
+  {% endif %}
+
+  {% if form_group %}
+    <h4>Group Component</h4>
+    {{ form_group.as_p }}
+  {% endif %}
+
+  <button type="submit" class="btn btn-primary">Submit</button>
+</form>
