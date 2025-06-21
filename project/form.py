@@ -5,12 +5,11 @@ from .models import Project
 class ProjectForm(forms.ModelForm):
     class Meta:
         model = Project
-        exclude = exclude_list
+        exclude = exclude_list + ["project_key"]
         widgets = {
             'category': forms.Select(attrs={'class': 'form-select'}),
             'full_name': forms.TextInput(attrs={'class': 'form-control'}),
             'domain': forms.TextInput(attrs={'class': 'form-control'}),
             'project_code': forms.TextInput(attrs={'class': 'form-control'}),
-            'icon': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'project_key': forms.TextInput(attrs={'class': 'form-control'}),
+            'icon': forms.ClearableFileInput(attrs={'class': 'form-control'})
         }
