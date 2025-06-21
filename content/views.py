@@ -15,6 +15,7 @@ from django.contrib import messages
 from django.template.loader import render_to_string
 from django import forms
 import json
+from external.generator.field_generator import generate_dynamic_form
 
 
 @login_required
@@ -22,50 +23,84 @@ def add_content_data(request, menu_id, component_id):
     component = get_object_or_404(ComponentMapping, id=component_id)
     menu = get_object_or_404(Menu, id=menu_id)
 
-    # Use your existing dynamic form generator
-    DynamicFormClass = generate_dynamic_form(component)
+    DynamicFormClassSingle = DynamicFormClassGroup = None
+    form_single = form_group = None
+
+    # Generate form classes
+    if component.component_property_single:
+        DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
+
+    if component.component_property_double:
+        DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
 
     if request.method == "POST":
-        form = DynamicFormClass(request.POST, request.FILES)
-        if form.is_valid():
-            cleaned_data = form.cleaned_data
-            data_to_store = {}
+        if DynamicFormClassSingle:
+            form_single = DynamicFormClassSingle(request.POST, request.FILES)
+        if DynamicFormClassGroup:
+            form_group = DynamicFormClassGroup(request.POST, request.FILES)
 
-            for key, value in cleaned_data.items():
-                if isinstance(value, InMemoryUploadedFile):
-                    # Save the file manually and store the path
-                    file_obj = value
-                    file_name = f"{uuid.uuid4()}_{file_obj.name}"
-                    file_path = os.path.join("uploads", "content_data", file_name)
+        valid_single = form_single.is_valid() if form_single else True
+        valid_group = form_group.is_valid() if form_group else True
 
-                    # Save to media directory
-                    full_path = os.path.join(settings.MEDIA_ROOT, file_path)
-                    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+        if valid_single and valid_group:
+            content_data_single = {}
+            content_data_double = {}
 
-                    with open(full_path, 'wb+') as destination:
-                        for chunk in file_obj.chunks():
-                            destination.write(chunk)
+            # Handle file saving and cleaned data for each form
+            for form, target_dict in [(form_single, content_data_single), (form_group, content_data_double)]:
+                if form:
+                    for key, value in form.cleaned_data.items():
+                        if isinstance(value, InMemoryUploadedFile):
+                            file_obj = value
+                            file_name = f"{uuid.uuid4()}_{file_obj.name}"
+                            file_path = os.path.join("uploads", "content_data", file_name)
 
-                    data_to_store[key] = request.build_absolute_uri(settings.MEDIA_URL + file_path)
-                else:
-                    data_to_store[key] = value
+                            full_path = os.path.join(settings.MEDIA_ROOT, file_path)
+                            os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
+                            with open(full_path, 'wb+') as destination:
+                                for chunk in file_obj.chunks():
+                                    destination.write(chunk)
+
+                            target_dict[key] = request.build_absolute_uri(settings.MEDIA_URL + file_path)
+                        else:
+                            target_dict[key] = value
+
+            # Now save everything in one DB hit
             try:
-                ContentData.objects.create(
+                content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
-                    data=data_to_store
+                    defaults={
+                        "content_data_single": content_data_single or None,
+                        "content_data_double": content_data_double or None,
+                    }
                 )
                 messages.success(request, f"Content added successfully for {component.component_name}!")
                 return redirect('content_data_list', menu_id=menu.id)
             except Exception as e:
                 messages.error(request, f"Error saving content: {str(e)}")
         else:
-            for field, errors in form.errors.items():
-                for error in errors:
-                    messages.error(request, f"{field}: {error}")
+            # Handle individual form errors
+            for form in [form_single, form_group]:
+                if form:
+                    for field, errors in form.errors.items():
+                        for error in errors:
+                            messages.error(request, f"{field}: {error}")
 
-    return redirect('content_data_list', menu_id=menu.id)
+    else:
+        # Initialize empty forms on GET
+        if DynamicFormClassSingle:
+            form_single = DynamicFormClassSingle()
+        if DynamicFormClassGroup:
+            form_group = DynamicFormClassGroup()
+    # return redirect('content_data_list', menu_id=menu.id)
+    return render(request, 'partials/modals/content/add_content.html', {
+        'form_single': form_single,
+        'form_group': form_group,
+        'component': component,
+        'menu': menu,
+    })
 
 
 @login_required
