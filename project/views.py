@@ -9,8 +9,9 @@ from django.http import HttpResponse, HttpResponseBadRequest
 @login_required
 def project_list_view(request):
     project_qs = Project.objects.filter(is_active=True)
+    project_category = ProjectCategory.objects.filter(is_active=True)
     form = ProjectForm()
-    context = {"projects": project_qs, "form": form}
+    context = {"projects": project_qs, "form": form, "project_category": project_category}
     return render(request, "projects/project_list.html", context)
     # return render(request, "dashboard/index.html", context)
 
@@ -32,7 +33,7 @@ def add_project(request):
         form = ProjectForm()
     project_category = ProjectCategory.objects.filter(is_active=True)
     context = {"form": form, "category": project_category}
-    return render(request, 'partials/modals/add_project_modal.html', context)
+    return render(request, 'partials/modals/project/add_project.html', context)
 
 
 
