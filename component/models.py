@@ -6,7 +6,8 @@ from external.enums import ComponentEnum
 
 class ComponentMapping(BaseModel):
     component_name = models.CharField(max_length=255, blank=True, null=True, choices=ComponentEnum.choices())
-    component_properties = models.JSONField()
+    component_property_single = models.JSONField(blank=True, null=True)
+    component_property_group = models.JSONField(blank=True, null=True)
 
     def __str__(self):
         return self.component_name
