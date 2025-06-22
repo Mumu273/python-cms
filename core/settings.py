@@ -48,7 +48,8 @@ CUSTOM_APPS = [
     "component",
     "authentication",
     "content",
-    "user"
+    "user",
+    "language"
 ]  # Add your custom apps here
 
 INSTALLED_LIBRARIES = [
