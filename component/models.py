@@ -5,7 +5,7 @@ from external.enums import ComponentEnum
 # Create your models here.
 
 class ComponentMapping(BaseModel):
-    component_name = models.CharField(max_length=255, blank=True, null=True)
+    component_name = models.CharField(max_length=255)
     component_property_single = models.JSONField(blank=True, null=True)
     component_property_group = models.JSONField(blank=True, null=True)
 
