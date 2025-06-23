@@ -124,11 +124,11 @@ document.addEventListener("DOMContentLoaded", function () {
   // Form submission logic
   form.addEventListener("submit", function (e) {
     const componentName = document.getElementById("id_component_name").value;
-    if (!componentName) {
-      e.preventDefault();
-      alert("Component Name is required.");
-      return;
-    }
+<!--    if (!componentName) {-->
+<!--      e.preventDefault();-->
+<!--      alert("Component Name is required.");-->
+<!--      return;-->
+<!--    }-->
 
     const singleProps = getValidProps(singleContainer, "single");
     const groupProps = getValidProps(groupContainer, "group");
