@@ -71,6 +71,8 @@
                     <i class="fas fa-times"></i>
                   </button>
                 </div>
+              </div>
+              <div class="d-flex justify-content-end">
                 <button
                   type="button"
                   class="btn btn-sm"
@@ -116,6 +118,8 @@
                     <i class="fas fa-times"></i>
                   </button>
                 </div>
+              </div>
+              <div class="d-flex justify-content-end">
                 <button
                   type="button"
                   class="btn btn-sm"
@@ -215,12 +219,12 @@
 
     addSinglePropertyBtn.addEventListener("click", function () {
       const propertyRow = createPropertyRow("single");
-      singlePropertiesContainer.appendChild(propertyRow);
+      singlePropertiesContainer.insertBefore(propertyRow, singlePropertiesContainer.lastElementChild);
     });
 
     addGroupPropertyBtn.addEventListener("click", function () {
       const propertyRow = createPropertyRow("group");
-      groupPropertiesContainer.appendChild(propertyRow);
+      groupPropertiesContainer.insertBefore(propertyRow, groupPropertiesContainer.lastElementChild);
     });
 
     document.querySelectorAll(".remove-property-btn").forEach(btn => {
@@ -241,20 +245,18 @@
       e.preventDefault();
 
       const singleProperties = [];
-      const singlePropertyRows = singlePropertiesContainer.querySelectorAll(".property-row");
-      singlePropertyRows.forEach((row) => {
-        const fieldName = row.querySelector(".field_name").value.trim();
-        const fieldType = row.querySelector(".field_type").value;
+      singlePropertiesContainer.querySelectorAll(".property-row").forEach((row) => {
+        const fieldName = row.querySelector(".field_name")?.value.trim();
+        const fieldType = row.querySelector(".field_type")?.value;
         if (fieldName && fieldType) {
           singleProperties.push({ field_name: fieldName, field_type: fieldType });
         }
       });
 
       const groupProperties = [];
-      const groupPropertyRows = groupPropertiesContainer.querySelectorAll(".property-row");
-      groupPropertyRows.forEach((row) => {
-        const fieldName = row.querySelector(".field_name").value.trim();
-        const fieldType = row.querySelector(".field_type").value;
+      groupPropertiesContainer.querySelectorAll(".property-row").forEach((row) => {
+        const fieldName = row.querySelector(".field_name")?.value.trim();
+        const fieldType = row.querySelector(".field_type")?.value;
         if (fieldName && fieldType) {
           groupProperties.push({ field_name: fieldName, field_type: fieldType });
         }
