@@ -1,3 +1,4 @@
+{% load widget_tweaks %}
 <!-- Add Component Modal -->
 <div
   class="modal fade"
@@ -6,7 +7,7 @@
   aria-labelledby="addComponentModalLabel"
   aria-hidden="true"
 >
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
       <div class="modal-header" style="background-color: #003366; color: white">
         <h5 class="modal-title" id="addComponentModalLabel">
@@ -27,71 +28,37 @@
         >
           {% csrf_token %}
 
-          <!-- Render component_name via Django form -->
+          <!-- Component Name (Required) -->
           <div class="mb-3">
             {{ form.component_name.label_tag }}
             {{ form.component_name|add_class:"form-select" }}
           </div>
 
-          <div class="mb-3" id="properties-container">
-            <label class="form-label">Component Properties</label>
-            <div class="property-row mb-3">
-              <div class="d-flex mb-2">
-                <input
-                  type="text"
-                  class="form-control me-2 field_name"
-                  placeholder="Field Name"
-                  required
-                />
-                <select class="form-control field_type" required>
-                  <option value="text">Text</option>
-                  <option value="textarea">Textarea</option>
-                  <option value="number">Number</option>
-                  <option value="image">Image</option>
-                  <option value="url">URL</option>
-                  <option value="color">Color</option>
-                  <option value="boolean">Yes/No</option>
-                  <option value="date">Date</option>
-                  <option value="email">Email</option>
-                  <option value="select">Dropdown</option>
-                </select>
-                <button
-                  type="button"
-                  class="btn btn-outline-danger ms-2 remove-property-btn"
-                >
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <button
-              type="button"
-              class="btn btn-sm"
-              id="addPropertyBtn"
-              style="background-color: #003366; color: white"
-            >
-              <i class="fas fa-plus-circle me-1"></i> Add Another Property
+          <!-- Single Properties Section -->
+          <div class="mb-4">
+            <h6>Single Component Properties</h6>
+            <div id="single-properties-container"></div>
+            <button type="button" class="btn btn-sm btn-primary mt-2" id="addSinglePropertyBtn">
+              <i class="fas fa-plus-circle me-1"></i> Add Single Property
             </button>
           </div>
 
-          <!-- Hidden input for JSON -->
+          <!-- Group Properties Section -->
+          <div class="mb-4">
+            <h6>Group Component Properties</h6>
+            <div id="group-properties-container"></div>
+            <button type="button" class="btn btn-sm btn-success mt-2" id="addGroupPropertyBtn">
+              <i class="fas fa-plus-circle me-1"></i> Add Group Property
+            </button>
+          </div>
+
+          <!-- Hidden JSON Inputs -->
           {{ form.component_property_single.as_hidden }}
+          {{ form.component_property_group.as_hidden }}
 
           <div class="d-flex justify-content-end">
-            <button
-              type="button"
-              class="btn btn-secondary me-2"
-              data-bs-dismiss="modal"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="btn"
-              style="background-color: #ff5722; color: white"
-            >
+            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn" style="background-color: #ff5722; color: white">
               Create Component
             </button>
           </div>
@@ -101,24 +68,22 @@
   </div>
 </div>
 
+<!-- JS -->
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const addPropertyBtn = document.getElementById("addPropertyBtn");
-    const propertiesContainer = document.getElementById("properties-container");
-    const componentForm = document.getElementById("componentForm");
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.getElementById("componentForm");
+  const singleContainer = document.getElementById("single-properties-container");
+  const groupContainer = document.getElementById("group-properties-container");
 
-    addPropertyBtn.addEventListener("click", function () {
-      const propertyRow = document.createElement("div");
-      propertyRow.className = "property-row mb-3";
-      propertyRow.innerHTML = `
+  // Add property row
+  function addPropertyRow(container, type) {
+    const row = document.createElement("div");
+    row.className = "property-row mb-2";
+    row.innerHTML = `
       <div class="d-flex mb-2">
-        <input
-          type="text"
-          class="form-control me-2 field_name"
-          placeholder="Field Name"
-          required
-        />
-        <select class="form-control field_type" required>
+        <input type="text" class="form-control me-2 field_name_${type}" placeholder="Field Name" />
+        <select class="form-control field_type_${type}">
+          <option value="">Select Type</option>
           <option value="text">Text</option>
           <option value="textarea">Textarea</option>
           <option value="number">Number</option>
@@ -130,53 +95,61 @@
           <option value="email">Email</option>
           <option value="select">Dropdown</option>
         </select>
-        <button type="button" class="btn btn-outline-danger ms-2 remove-property-btn">
+        <button type="button" class="btn btn-outline-danger ms-2 remove-${type}-property">
           <i class="fas fa-times"></i>
         </button>
       </div>
     `;
-      propertiesContainer.appendChild(propertyRow);
+    container.appendChild(row);
+  }
 
-      propertyRow
-        .querySelector(".remove-property-btn")
-        .addEventListener("click", function () {
-          propertiesContainer.removeChild(propertyRow);
-        });
-    });
+  // Add button listeners
+  document.getElementById("addSinglePropertyBtn").addEventListener("click", () => {
+    addPropertyRow(singleContainer, "single");
+  });
+  document.getElementById("addGroupPropertyBtn").addEventListener("click", () => {
+    addPropertyRow(groupContainer, "group");
+  });
 
-    document
-      .querySelector(".remove-property-btn")
-      .addEventListener("click", function () {
-        if (document.querySelectorAll(".property-row").length > 1) {
-          this.closest(".property-row").remove();
-        } else {
-          alert("At least one property is required");
-        }
-      });
-
-    componentForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      const properties = [];
-      const propertyRows = document.querySelectorAll(".property-row");
-
-      propertyRows.forEach((row) => {
-        const fieldName = row.querySelector(".field_name").value;
-        const fieldType = row.querySelector(".field_type").value;
-
-        if (fieldName && fieldType) {
-          properties.push({
-            field_name: fieldName,
-            field_type: fieldType,
-          });
-        }
-      });
-
-      // Find the hidden input by Django's default id
-      const hiddenInput = document.getElementById("id_component_property_single");
-      hiddenInput.value = JSON.stringify(properties);
-
-      this.submit();
+  // Remove buttons
+  [singleContainer, groupContainer].forEach((container, index) => {
+    const type = index === 0 ? "single" : "group";
+    container.addEventListener("click", e => {
+      if (e.target.closest(`.remove-${type}-property`)) {
+        e.target.closest(".property-row").remove();
+      }
     });
   });
+
+  // Form submission logic
+  form.addEventListener("submit", function (e) {
+    const componentName = document.getElementById("id_component_name").value;
+    if (!componentName) {
+      e.preventDefault();
+      alert("Component Name is required.");
+      return;
+    }
+
+    const singleProps = getValidProps(singleContainer, "single");
+    const groupProps = getValidProps(groupContainer, "group");
+
+    document.getElementById("id_component_property_single").value = JSON.stringify(singleProps);
+    document.getElementById("id_component_property_group").value = JSON.stringify(groupProps);
+  });
+
+  function getValidProps(container, type) {
+    const rows = container.querySelectorAll(".property-row");
+    const result = [];
+
+    rows.forEach(row => {
+      const name = row.querySelector(`.field_name_${type}`).value.trim();
+      const typeVal = row.querySelector(`.field_type_${type}`).value.trim();
+      if (name && typeVal) {
+        result.push({ field_name: name, field_type: typeVal });
+      }
+    });
+
+    return result;
+  }
+});
 </script>

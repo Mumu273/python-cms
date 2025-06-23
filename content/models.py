@@ -2,12 +2,13 @@ from django.db import models
 from abstract.base_model import BaseModel
 from component.models import ComponentMapping
 from menu.models import Menu
+from language.models import Language
 
 
 class ContentData(BaseModel):
     component = models.ForeignKey(ComponentMapping, on_delete=models.CASCADE, blank=True, null=True)
     menu = models.ForeignKey(Menu, on_delete=models.CASCADE, blank=True, null=True)
-    lang = models.CharField(max_length=50, default="en", blank=True, null=True)
+    lang = models.ForeignKey(Language, on_delete=models.CASCADE, blank=True, null=True)
     data_single = models.JSONField(blank=True, null=True)
     data_group = models.JSONField(blank=True, null=True)
     is_published = models.BooleanField(default=True)

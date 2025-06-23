@@ -20,7 +20,7 @@ CORS_ALLOW_CREDENTIALS = True
 # Custom Middleware configuration
 CUSTOM_MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
-    "external.middleware.error_message.GlobalExceptionMiddleware"
+    # "external.middleware.error_message.GlobalExceptionMiddleware"
 ]
 
 # Enable debug-related middleware in non-production environments
@@ -49,7 +49,8 @@ CUSTOM_APPS = [
     "authentication",
     "content",
     "user",
-    "language"
+    "language",
+    "widget_tweaks"
 ]  # Add your custom apps here
 
 INSTALLED_LIBRARIES = [
