@@ -10,7 +10,7 @@ class Language(BaseModel):
     is_default = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"{self.locale if self.locale else ""} - {self.name if self.name else ""}"
+        return f"{self.locale if self.locale else ''} - {self.name if self.name else ''}"
 
     def save(self, *args, **kwargs):
         if self.is_default:
