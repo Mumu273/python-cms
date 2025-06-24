@@ -1,84 +1,70 @@
-{% load widget_tweaks %}
 <!-- Update Component Modal -->
-<div
-  class="modal fade"
-  id="updateComponentModal{{ component.id }}"
-  tabindex="-1"
-  aria-labelledby="updateComponentModalLabel{{ component.id }}"
-  aria-hidden="true"
->
+<div class="modal fade" id="updateComponentModal{{ component.id }}" tabindex="-1" aria-labelledby="updateComponentModalLabel{{ component.id }}" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
       <div class="modal-header" style="background-color: #003366; color: white">
-        <h5 class="modal-title" id="updateComponentModalLabel{{ component.id }}">
-          Update Component
-        </h5>
-        <button
-          type="button"
-          class="btn-close bg-light"
-          data-bs-dismiss="modal"
-          aria-label="Close"
-        ></button>
+        <h5 class="modal-title" id="updateComponentModalLabel{{ component.id }}">Update Component</h5>
+        <button type="button" class="btn-close bg-light" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form
-          action="{% url 'update_component' component.id %}"
-          method="POST"
-          id="componentForm{{ component.id }}"
-        >
+        <form action="{% url 'update_component' component.id %}" method="POST" id="updateComponentForm{{ component.id }}">
           {% csrf_token %}
 
-          <!-- Component Name (Required) -->
+          <!-- Project Dropdown -->
           <div class="mb-3">
-            {{ form.component_name.label_tag }}
-            {{ form.component_name|add_class:"form-control" }}
+            <label for="id_project" class="form-label">Project</label>
+            <select name="project" id="id_project" class="form-select">
+              <option value="">Select a project</option>
+              {% for project in projects %}
+                <option value="{{ project.id }}" {% if component.project.id == project.id %}selected{% endif %}>{{ project.full_name }}</option>
+              {% endfor %}
+            </select>
           </div>
 
-          <!-- Single Properties Section -->
+          <!-- Component Name -->
+          <div class="mb-3">
+            <label for="id_component_name" class="form-label">Component Name</label>
+            <input
+              type="text"
+              name="component_name"
+              id="id_component_name"
+              class="form-control"
+              placeholder="Enter component name"
+              value="{{ component.component_name }}"
+              required
+            />
+          </div>
+
+          <!-- Single Properties -->
           <div class="mb-4">
-            <h6>Single Component Properties</h6>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <label class="form-label fw-semibold">Single Properties</label>
+              <button type="button" class="btn btn-sm" id="addSinglePropertyBtn_{{ component.id }}" style="background-color: #003366; color: white">
+                <i class="fas fa-plus-circle me-1"></i> Add Single Property
+              </button>
+            </div>
             <div id="single-properties-container-{{ component.id }}"></div>
-            <button
-              type="button"
-              class="btn btn-sm btn-primary mt-2"
-              id="addSinglePropertyBtn-{{ component.id }}"
-            >
-              <i class="fas fa-plus-circle me-1"></i> Add Single Property
-            </button>
           </div>
 
-          <!-- Group Properties Section -->
+          <!-- Group Properties -->
           <div class="mb-4">
-            <h6>Group Component Properties</h6>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <label class="form-label fw-semibold">Group Properties</label>
+              <button type="button" class="btn btn-sm" id="addGroupPropertyBtn_{{ component.id }}" style="background-color: #003366; color: white">
+                <i class="fas fa-plus-circle me-1"></i> Add Group Property
+              </button>
+            </div>
             <div id="group-properties-container-{{ component.id }}"></div>
-            <button
-              type="button"
-              class="btn btn-sm btn-success mt-2"
-              id="addGroupPropertyBtn-{{ component.id }}"
-            >
-              <i class="fas fa-plus-circle me-1"></i> Add Group Property
-            </button>
           </div>
 
-          <!-- Hidden JSON Inputs -->
-          {{ form.component_property_single.as_hidden }}
-          {{ form.component_property_group.as_hidden }}
+          <!-- Hidden fields -->
+          <input type="hidden" id="component_property_single_{{ component.id }}" name="component_property_single" />
+          <input type="hidden" id="component_property_group_{{ component.id }}" name="component_property_group" />
 
+          <!-- Form Buttons -->
           <div class="d-flex justify-content-end">
-            <button
-              type="button"
-              class="btn btn-secondary me-2"
-              data-bs-dismiss="modal"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="btn"
-              style="background-color: #ff5722; color: white"
-            >
-              Update Component
-            </button>
+            <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn" style="background-color: #ff5722; color: white">Update Component</button>
           </div>
         </form>
       </div>
@@ -86,114 +72,98 @@
   </div>
 </div>
 
-<!-- Pass JSON data safely -->
-{{ component.component_property_single|default:'[]'|json_script:"component-single-data-"|safe }}
-{{ component.component_property_group|default:'[]'|json_script:"component-group-data-"|safe }}
-
 <script>
-(function () {
-  const componentId = "{{ component.id }}";
-  const modalId = `updateComponentModal${componentId}`;
-  const modalEl = document.getElementById(modalId);
+  document.addEventListener("DOMContentLoaded", function () {
+    const compId = "{{ component.id }}";
+    const singleContainer = document.getElementById(`single-properties-container-${compId}`);
+    const groupContainer = document.getElementById(`group-properties-container-${compId}`);
+    const updateForm = document.getElementById(`updateComponentForm${compId}`);
 
-  const singleContainer = document.getElementById(`single-properties-container-${componentId}`);
-  const groupContainer = document.getElementById(`group-properties-container-${componentId}`);
+    const addSingleBtn = document.getElementById(`addSinglePropertyBtn_${compId}`);
+    const addGroupBtn = document.getElementById(`addGroupPropertyBtn_${compId}`);
 
-  // Parse existing data or empty array fallback
-  const singleDataElement = document.getElementById(`component-single-data-${componentId}`);
-  const groupDataElement = document.getElementById(`component-group-data-${componentId}`);
+    function createPropertyRow(type, fieldName = '', fieldType = '') {
+      const row = document.createElement("div");
+      row.className = "property-row mb-3";
+      row.setAttribute("data-type", type);
+      row.innerHTML = `
+        <div class="d-flex mb-2">
+          <input type="text" class="form-control me-2 field_name" placeholder="Field Name" value="${fieldName}" />
+          <select class="form-control field_type">
+            <option value="">Select Type</option>
+            <option value="text" ${fieldType === "text" ? "selected" : ""}>Text</option>
+            <option value="textarea" ${fieldType === "textarea" ? "selected" : ""}>Textarea</option>
+            <option value="number" ${fieldType === "number" ? "selected" : ""}>Number</option>
+            <option value="image" ${fieldType === "image" ? "selected" : ""}>Image</option>
+            <option value="url" ${fieldType === "url" ? "selected" : ""}>URL</option>
+            <option value="color" ${fieldType === "color" ? "selected" : ""}>Color</option>
+            <option value="boolean" ${fieldType === "boolean" ? "selected" : ""}>Yes/No</option>
+            <option value="date" ${fieldType === "date" ? "selected" : ""}>Date</option>
+            <option value="email" ${fieldType === "email" ? "selected" : ""}>Email</option>
+            <option value="select" ${fieldType === "select" ? "selected" : ""}>Dropdown</option>
+          </select>
+          <button type="button" class="btn btn-outline-danger ms-2 remove-property-btn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      `;
 
-  const singleData = singleDataElement ? JSON.parse(singleDataElement.textContent) : [];
-  const groupData = groupDataElement ? JSON.parse(groupDataElement.textContent) : [];
+      row.querySelector(".remove-property-btn").addEventListener("click", function () {
+        row.remove();
+      });
 
-  function addPropertyRow(container, type, name = "", typeVal = "") {
-    const row = document.createElement("div");
-    row.className = "property-row mb-2";
-    row.innerHTML = `
-      <div class="d-flex mb-2">
-        <input
-          type="text"
-          class="form-control me-2 field_name_${type}"
-          placeholder="Field Name"
-          value="${name.replace(/"/g, '&quot;')}"
-          required
-        />
-        <select class="form-control field_type_${type}" required>
-          <option value="">Select Type</option>
-          <option value="text" ${typeVal === "text" ? "selected" : ""}>Text</option>
-          <option value="textarea" ${typeVal === "textarea" ? "selected" : ""}>Textarea</option>
-          <option value="number" ${typeVal === "number" ? "selected" : ""}>Number</option>
-          <option value="image" ${typeVal === "image" ? "selected" : ""}>Image</option>
-          <option value="url" ${typeVal === "url" ? "selected" : ""}>URL</option>
-          <option value="color" ${typeVal === "color" ? "selected" : ""}>Color</option>
-          <option value="boolean" ${typeVal === "boolean" ? "selected" : ""}>Yes/No</option>
-          <option value="date" ${typeVal === "date" ? "selected" : ""}>Date</option>
-          <option value="email" ${typeVal === "email" ? "selected" : ""}>Email</option>
-          <option value="select" ${typeVal === "select" ? "selected" : ""}>Dropdown</option>
-        </select>
-        <button type="button" class="btn btn-outline-danger ms-2 remove-${type}-property">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-    `;
-    container.appendChild(row);
-  }
-
-  // Clear and hydrate modal inputs when shown
-  modalEl.addEventListener("shown.bs.modal", () => {
-    singleContainer.innerHTML = "";
-    groupContainer.innerHTML = "";
-
-    singleData.forEach((prop) => addPropertyRow(singleContainer, "single", prop.field_name, prop.field_type));
-    groupData.forEach((prop) => addPropertyRow(groupContainer, "group", prop.field_name, prop.field_type));
-  });
-
-  // Add property buttons
-  document.getElementById(`addSinglePropertyBtn-${componentId}`).addEventListener("click", () => {
-    addPropertyRow(singleContainer, "single");
-  });
-  document.getElementById(`addGroupPropertyBtn-${componentId}`).addEventListener("click", () => {
-    addPropertyRow(groupContainer, "group");
-  });
-
-  // Remove property rows on clicking remove button
-  [singleContainer, groupContainer].forEach((container, index) => {
-    const type = index === 0 ? "single" : "group";
-    container.addEventListener("click", (e) => {
-      if (e.target.closest(`.remove-${type}-property`)) {
-        e.target.closest(".property-row").remove();
-      }
-    });
-  });
-
-  // On form submit, serialize the property data into hidden fields
-  const form = document.getElementById(`componentForm${componentId}`);
-  form.addEventListener("submit", (e) => {
-    const componentNameInput = form.querySelector("#id_component_name");
-    if (!componentNameInput.value.trim()) {
-      e.preventDefault();
-      alert("Component Name is required.");
-      return;
+      return row;
     }
 
-    const singleProps = getValidProps(singleContainer, "single");
-    const groupProps = getValidProps(groupContainer, "group");
+    function hydrateProperties(container, data, type) {
+      if (!data || !Array.isArray(data)) return;
 
-    form.querySelector("#id_component_property_single").value = JSON.stringify(singleProps);
-    form.querySelector("#id_component_property_group").value = JSON.stringify(groupProps);
-  });
+      data.forEach((prop) => {
+        const row = createPropertyRow(type, prop.field_name, prop.field_type);
+        container.appendChild(row);
+      });
+    }
 
-  function getValidProps(container, type) {
-    const rows = container.querySelectorAll(".property-row");
-    const result = [];
-    rows.forEach((row) => {
-      const name = row.querySelector(`.field_name_${type}`).value.trim();
-      const typeVal = row.querySelector(`.field_type_${type}`).value.trim();
-      if (name && typeVal) {
-        result.push({ field_name: name, field_type: typeVal });
-      }
+    // Hydrate fields
+    hydrateProperties(singleContainer, {{ component.component_property_single|safe }}, "single");
+    hydrateProperties(groupContainer, {{ component.component_property_group|safe }}, "group");
+
+    // Add new rows
+    addSingleBtn.addEventListener("click", function () {
+      singleContainer.appendChild(createPropertyRow("single"));
     });
-    return result;
-  }
-})();
+
+    addGroupBtn.addEventListener("click", function () {
+      groupContainer.appendChild(createPropertyRow("group"));
+    });
+
+    // On submit, convert rows to JSON
+    updateForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const singleProps = [];
+      singleContainer.querySelectorAll(".property-row").forEach((row) => {
+        const name = row.querySelector(".field_name").value.trim();
+        const type = row.querySelector(".field_type").value;
+        if (name && type) singleProps.push({ field_name: name, field_type: type });
+      });
+
+      const groupProps = [];
+      groupContainer.querySelectorAll(".property-row").forEach((row) => {
+        const name = row.querySelector(".field_name").value.trim();
+        const type = row.querySelector(".field_type").value;
+        if (name && type) groupProps.push({ field_name: name, field_type: type });
+      });
+
+      if (singleProps.length === 0 && groupProps.length === 0) {
+        alert("Please add at least one property (single or group)");
+        return;
+      }
+
+      document.getElementById(`component_property_single_${compId}`).value = JSON.stringify(singleProps);
+      document.getElementById(`component_property_group_${compId}`).value = JSON.stringify(groupProps);
+
+      updateForm.submit();
+    });
+  });
 </script>

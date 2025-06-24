@@ -1,3 +1,5 @@
+import json
+
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
@@ -42,7 +44,7 @@ def add_component_mapping(request):
             return redirect('component_mapping_list')
         else:
             messages.error(request, "There was an error with your form. Please check the fields and try again.")
-    return render(request, 'partial/modals/component/add_component.html', {"projects": projects})
+    return render(request, 'partial/modals/component/add_component.html')
 
 
 @login_required
@@ -57,12 +59,17 @@ def update_component_view(request, component_id):
             component = form.save(commit=False)
 
             try:
+                single_json = request.POST.get('component_property_single', '[]')
+                group_json = request.POST.get('component_property_group', '[]')
+
+                component.component_property_single = json.loads(single_json) if single_json else []
+                component.component_property_group = json.loads(group_json) if group_json else []
+
                 component.save()
-                messages.success(request, "Component successfully added!")
+                messages.success(request, "Component successfully updated!")
                 return redirect('component_mapping_list')
-            except ValidationError as e:
-                # Add error message and redirect to menu list
-                messages.error(request, f"Component could not be added: Slug already exists. Please use a different title or provide a custom slug.")
+            except (ValueError, TypeError, json.JSONDecodeError) as e:
+                messages.error(request, f"Failed to parse component properties: {str(e)}")
                 return redirect('component_mapping_list')
         else:
             # Form validation errors
@@ -74,9 +81,10 @@ def update_component_view(request, component_id):
             return redirect('component_mapping_list')
     else:
         form = ComponentMappingForm(instance=component)
+        projects = Project.objects.filter(is_active=True)
 
     # For GET requests, redirect to menu list
-    return render(request, 'partials/modals/update_component_modal.html', {'form': form, 'component': component})
+    return render(request, 'partials/modals/update_component_modal.html', {'form': form, 'component': component, "projects": projects})
 
 
 @login_required
