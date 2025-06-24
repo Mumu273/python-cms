@@ -4,7 +4,6 @@
 {% block content %}
 {% load static %}
 
-<!-- Styles (unchanged, keeping your original styling) -->
 <style>
   .components-container {
     background-color: #f8f9fa;
@@ -120,7 +119,7 @@
   </nav>
 </div>
 
-<!-- Add Component -->
+<!-- Add Component Button -->
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
     <h5 class="fw-semibold mb-1">All Components</h5>
@@ -136,6 +135,28 @@
     <i class="fas fa-plus-circle me-2"></i> Add Component
   </button>
 </div>
+
+<!-- Filter Toggle -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    {% if show_global %}
+      <span class="badge bg-info text-dark">Showing Global Components Only</span>
+    {% else %}
+      <span class="badge bg-secondary">Showing All Components</span>
+    {% endif %}
+  </div>
+  <div>
+    <a href="?show_global={% if show_global %}false{% else %}true{% endif %}" class="btn btn-outline-{% if show_global %}secondary{% else %}info{% endif %} btn-sm">
+      <i class="fas {% if show_global %}fa-list{% else %}fa-globe{% endif %}"></i>
+      {% if show_global %}
+        Show All Components
+      {% else %}
+        Show Global Only
+      {% endif %}
+    </a>
+  </div>
+</div>
+
 
 <!-- Components List -->
 <div class="components-container">
@@ -205,7 +226,6 @@
                 {% endif %}
               </div>
             </div>
-
           </div>
         </div>
       </div>

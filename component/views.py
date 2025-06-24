@@ -10,15 +10,20 @@ from external.enums import ComponentEnum
 
 @login_required
 def component_mapping_list(request):
+    show_global = request.GET.get("show_global") == "true"
     component_mapping_qs = ComponentMapping.objects.filter(is_active=True)
     projects = Project.objects.all()
     form = ComponentMappingForm()
+
+    if show_global:
+        component_mapping_qs = ComponentMapping.objects.filter(project__isnull=True, is_active=True)
 
     context = {
         "component_mapping": component_mapping_qs,
         "component_name": ComponentEnum.values(),
         "projects": projects,
-        "form": form
+        "form": form,
+        "show_global": request.GET.get("show_global")
     }
     return render(request, 'component/component_mapping.html', context)
 
