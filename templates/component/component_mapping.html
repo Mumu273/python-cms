@@ -199,6 +199,9 @@
                   <button type="button" class="btn text-muted p-0" data-bs-toggle="modal" data-bs-target="#updateComponentModal{{ component.id }}" title="Edit Component">
                     <i class="fas fa-edit"></i>
                   </button>
+                  <button type="button" class="btn text-danger p-0" data-bs-toggle="modal" data-bs-target="#deleteComponentModal{{ component.id }}" title="Delete Component">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
                 </div>
                 <div class="component-meta">
                   <span><i class="far fa-calendar-alt me-1"></i> Created: {{ component.created_at|date:"M d, Y" }}</span>
@@ -248,7 +251,7 @@
           </div>
         </div>
       </div>
-
+      {% include 'component/delete_component.html' with component=component %}
       {% include 'partials/modals/component/update_component.html' with component=component %}
     {% endfor %}
   {% else %}
