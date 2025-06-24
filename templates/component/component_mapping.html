@@ -122,40 +122,55 @@
 <!-- Add Component Button -->
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
-    <h5 class="fw-semibold mb-1">All Components</h5>
-    <p class="text-muted mb-0">
-      {% if component_mapping %}
-        {{ component_mapping|length }} component{{ component_mapping|length|pluralize }} found
-      {% else %}
-        No components found
-      {% endif %}
-    </p>
+<!-- Filter Buttons -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="btn-group">
+        <a href="{% url 'component_mapping_list' %}" class="btn btn-sm {% if not active_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="fas fa-list"></i> All
+        </a>
+        <a href="?filter=global" class="btn btn-sm {% if active_filter == 'global' %}btn-info text-white{% else %}btn-outline-info{% endif %}">
+          <i class="fas fa-globe"></i> Global
+        </a>
+        <a href="?filter=project" class="btn btn-sm {% if active_filter == 'project' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %}">
+          <i class="fas fa-building"></i> Project
+        </a>
+      </div>
+    </div>
+    <div>
+        {% if active_filter == "global" %}
+          <span class="badge bg-info text-dark">Showing Global Components Only
+            {% if component_mapping %}
+              ({{ component_mapping|length }})
+            {% else %}
+              No components found
+            {% endif %}
+          </span>
+        {% elif active_filter == "project" %}
+          <span class="badge bg-warning text-dark">Showing Project-Based Components Only
+            {% if component_mapping %}
+              ({{ component_mapping|length }})
+            {% else %}
+              No components found
+            {% endif %}
+          </span>
+        {% else %}
+          <span class="badge bg-secondary">Showing All Components
+            {% if component_mapping %}
+              ({{ component_mapping|length }})
+            {% else %}
+              No components found
+            {% endif %}
+          </span>
+        {% endif %}
+      </div>
   </div>
   <button class="btn btn-add-component" type="button" data-bs-toggle="modal" data-bs-target="#addComponentModal">
     <i class="fas fa-plus-circle me-2"></i> Add Component
   </button>
 </div>
 
-<!-- Filter Toggle -->
-<div class="d-flex align-items-center justify-content-between mb-3">
-  <div>
-    {% if show_global %}
-      <span class="badge bg-info text-dark">Showing Global Components Only</span>
-    {% else %}
-      <span class="badge bg-secondary">Showing All Components</span>
-    {% endif %}
-  </div>
-  <div>
-    <a href="?show_global={% if show_global %}false{% else %}true{% endif %}" class="btn btn-outline-{% if show_global %}secondary{% else %}info{% endif %} btn-sm">
-      <i class="fas {% if show_global %}fa-list{% else %}fa-globe{% endif %}"></i>
-      {% if show_global %}
-        Show All Components
-      {% else %}
-        Show Global Only
-      {% endif %}
-    </a>
-  </div>
-</div>
+
+
 
 
 <!-- Components List -->
@@ -187,7 +202,11 @@
                 </div>
                 <div class="component-meta">
                   <span><i class="far fa-calendar-alt me-1"></i> Created: {{ component.created_at|date:"M d, Y" }}</span>
-                  <span class="ms-3"><i class="far fa-fingerprint me-1"></i> ID: {{ component.id|truncatechars:8 }}</span>
+                  {% if component.project %}
+                    <span class="ms-3"><i class="fas fa-building me-1"></i> Project: {{ component.project.full_name|truncatechars:20 }}</span>
+                  {% else %}
+                    <span class="ms-3"><i class="fas fa-globe me-1"></i> Global Component</span>
+                  {% endif %}
                 </div>
               </div>
               <span class="badge badge-component">Component</span>
