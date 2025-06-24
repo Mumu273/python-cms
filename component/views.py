@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+
+from project.models import Project
 from .models import ComponentMapping
 from .forms import ComponentMappingForm
 from django.contrib import messages
@@ -9,11 +11,13 @@ from external.enums import ComponentEnum
 @login_required
 def component_mapping_list(request):
     component_mapping_qs = ComponentMapping.objects.filter(is_active=True)
+    projects = Project.objects.all()
     form = ComponentMappingForm()
 
     context = {
         "component_mapping": component_mapping_qs,
         "component_name": ComponentEnum.values(),
+        "projects": projects,
         "form": form
     }
     return render(request, 'component/component_mapping.html', context)
@@ -30,7 +34,7 @@ def add_component_mapping(request):
             return redirect('component_mapping_list')
         else:
             messages.error(request, "There was an error with your form. Please check the fields and try again.")
-    return render(request, 'partial/modals/component/add_component.html')
+    return render(request, 'partial/modals/component/add_component.html', {"projects": projects})
 
 
 @login_required
