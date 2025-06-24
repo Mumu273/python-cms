@@ -1,6 +1,11 @@
 from django import forms
 from external.exclude import exclude_list
-from .models import Project
+from .models import Project, ProjectCategory
+
+class ProjectCategoryForm(forms.ModelForm):
+    class Meta:
+        model = ProjectCategory
+        exclude = exclude_list
 
 class ProjectForm(forms.ModelForm):
     class Meta:

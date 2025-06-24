@@ -2,8 +2,19 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Project, ProjectCategory
-from .form import ProjectForm
+from .form import ProjectForm, ProjectCategoryForm
 from django.http import HttpResponse, HttpResponseBadRequest
+
+
+@login_required
+def project_category_list(request):
+    categories = ProjectCategory.objects.filter(is_active=True)
+    form = ProjectCategoryForm()
+    context = {
+        "categories": categories,
+        "form": form
+    }
+    return render(request, "Category list", context)
 
 
 @login_required

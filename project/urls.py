@@ -4,6 +4,9 @@ from rest_framework.routers import DefaultRouter
 from . import views
 
 urlpatterns = [
+    path('project_category_list/', views.project_category_list, name='project_category_list'),
+
+
     path('project_list/', views.project_list_view, name='project_list'),
     path('add_project/', views.add_project, name='add_project'),
     path('update_project/<project_id>/', views.update_project, name='update_project'),
