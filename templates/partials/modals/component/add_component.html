@@ -14,7 +14,7 @@
           <!-- Project Dropdown -->
           <div class="mb-3">
             <label for="id_project" class="form-label">Project</label>
-            <select name="project" id="id_project" class="form-select" required>
+            <select name="project" id="id_project" class="form-select">
               <option value="">Select a project</option>
               {% for project in projects %}
                 <option value="{{ project.id }}">{{ project.full_name }}</option>
@@ -164,12 +164,12 @@
       propertyRow.querySelector(".remove-property-btn").addEventListener("click", function () {
         const container = type === "single" ? singlePropertiesContainer : groupPropertiesContainer;
         const rows = container.querySelectorAll(".property-row");
-        if (rows.length > 1) {
-          propertyRow.remove();
-        } else {
-          alert(`At least one ${type} property is required`);
-        }
-      });
+<!--        if (rows.length > 1) {-->
+<!--          propertyRow.remove();-->
+<!--        } else {-->
+<!--          alert(`At least one ${type} property is required`);-->
+<!--        }-->
+<!--      });-->
 
       return propertyRow;
     }
