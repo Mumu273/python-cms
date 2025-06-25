@@ -5,6 +5,13 @@ from .models import Project, ProjectCategory
 from .form import ProjectForm, ProjectCategoryForm
 from django.http import HttpResponse, HttpResponseBadRequest
 
+@login_required
+def project_category_list(request):
+    categories = ProjectCategory.objects.filter(is_active=True)
+    form = ProjectCategoryForm()
+    context = {"categories": categories, "form": form}
+    return render(request, "projects/project_list.html", context)
+
 
 @login_required
 def project_category_list(request):
@@ -14,7 +21,7 @@ def project_category_list(request):
         "categories": categories,
         "form": form
     }
-    return render(request, "Category list", context)
+    return render(request, "project_category/project_category_list.html", context)
 
 
 @login_required
