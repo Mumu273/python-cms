@@ -1,0 +1,116 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% block content %}
+<style>
+  .add-category {
+    margin-top: 1rem;
+    padding: 15px 10px;
+    background-color: white;
+  }
+
+  .table thead.bg-custom-light > tr > th {
+    background-color: #f7f9fc !important;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 30px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+  }
+
+  .ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+
+<div class="d-flex align-items-start justify-content-between mb-4">
+  <h4 class="fw-semibold mb-0">Project Category List</h4>
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0 p-0">
+      <li class="breadcrumb-item">
+        <a href="{% url 'project_category_list' %}" class="text-secondary text-decoration-none">
+          Project Category
+        </a>
+      </li>
+      <li class="breadcrumb-item active text-danger fw-semibold" aria-current="page">
+        Project Category
+      </li>
+    </ol>
+  </nav>
+</div>
+
+<div class="d-flex align-items-start justify-content-between mb-4 add-category">
+  <h4 class="fw-bold mb-0">Project Categories</h4>
+  <button
+    class="btn"
+    type="button"
+    data-bs-toggle="modal"
+    data-bs-target="#addProjectCategoryModal"
+    style="background-color: #ff5722; color: white"
+  >
+    <i class="fas fa-plus-circle me-1"></i> Add Project Category
+  </button>
+</div>
+
+<div class="table-responsive shadow-sm w-100">
+  <table class="table table-hover mb-0">
+    <thead class="bg-custom-light">
+      <tr>
+        <th class="fw-semibold py-3 text-center" style="width: 5%;">#</th>
+        <th class="fw-semibold py-3 text-center" style="width: 25%;">Name</th>
+        <th class="fw-semibold py-3 text-center" style="width: 50%;">Description</th>
+        <th class="fw-semibold py-3 text-center" style="width: 20%;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if categories %}
+        {% for category in categories %}
+          <tr>
+            <td class="py-3 text-center">{{ forloop.counter }}</td>
+            <td class="py-3 text-center">{{ category.category_name }}</td>
+            <td class="py-3 text-center">
+              <div class="ellipsis" style="max-width: 400px; margin: 0 auto;">
+                {{ category.description }}
+              </div>
+            </td>
+            <td class="text-center py-3">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary border-0"
+                data-bs-toggle="modal"
+                data-bs-target="#updateProjectCategoryModal{{ category.id }}"
+                title="Edit"
+              >
+                <i class="fas fa-edit"></i>
+              </button>
+              <button
+                type="button"
+                class="btn text-muted p-0"
+                data-bs-toggle="modal"
+                data-bs-target="#deleteProjectCategoryModal{{ category.id }}"
+                title="Delete"
+              >
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="4">
+            <div class="empty-state">
+              <i class="fas fa-info-circle mb-3" style="font-size: 2rem; color: #6c757d"></i>
+              <h5>No Category Found</h5>
+              <p>
+                Click the "Add Category" button to create your first Category for this project.
+              </p>
+            </div>
+          </td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

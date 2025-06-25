@@ -47,6 +47,7 @@ urlpatterns = (
         path("content/", include('content.urls')),
         path("user/", include('user.urls')),
         path("web_api/", include('web_api.urls')),
+        path("sidebar/", include('sidebar.urls')),
     ]
     + swagger_urlpatterns
     + api_urlpatterns
