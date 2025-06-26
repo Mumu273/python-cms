@@ -14,7 +14,7 @@ class DeactivateManager(Manager):
 
 class BaseModel(Model):
     id = UUIDField(primary_key=True, default=uuid.uuid4, editable=False, unique=True)
-    is_active = BooleanField(default=True, editable=False)
+    is_active = BooleanField(default=True, editable=True)
     created_at = DateTimeField(auto_now_add=True)
     updated_at = DateTimeField(auto_now=True)
 
