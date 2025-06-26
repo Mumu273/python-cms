@@ -49,14 +49,14 @@
     <i class="fas fa-plus-circle me-1"></i> Add Menu
   </button>
 </div>
-<div class="table-responsive shadow-sm w-75">
+<div class="table-responsive shadow-sm w-100">
   <table class="table table-hover mb-0">
     <thead class="bg-custom-light">
       <tr>
-        <th class="fw-semibold py-3">#</th>
-        <th class="fw-semibold py-3">Menu Title</th>
-        <th class="fw-semibold py-3">Slug</th>
-        <th class="fw-semibold py-3">Status</th>
+        <th class="fw-semibold py-3 ">#</th>
+        <th class="fw-semibold py-3 text-center">Menu Title</th>
+        <th class="fw-semibold py-3 text-center">Slug</th>
+        <th class="fw-semibold py-3 text-center">Status</th>
         <th class="fw-semibold py-3 text-center">Actions</th>
       </tr>
     </thead>
@@ -65,9 +65,9 @@
       {% for menu in menus %}
       <tr>
         <td class="py-3">{{ forloop.counter }}</td>
-        <td class="py-3">{{ menu.menu_title }}</td>
-        <td class="py-3">{{ menu.menu_slug }}</td>
-        <td class="py-3">
+        <td class="py-3 text-center">{{ menu.menu_title }}</td>
+        <td class="py-3 text-center">{{ menu.menu_slug }}</td>
+        <td class="py-3 text-center">
           {% if menu.is_published %}
             <span class="badge bg-success">Published</span>
           {% else %}
