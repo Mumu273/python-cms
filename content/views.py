@@ -195,7 +195,7 @@ def get_component_form(request, component_id):
             DynamicFormGroup = generate_dynamic_form(component_property=component.component_property_group)
             form_group = DynamicFormGroup()
 
-        # Render the form sections to HTML
+        # ----- SINGLE CONTENT SECTION -----
         if form_single:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
@@ -207,17 +207,38 @@ def get_component_form(request, component_id):
                 form_html += '</div>'
             form_html += '</div>'
 
+        # ----- GROUP CONTENT SECTION -----
         if form_group:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
+
+            # Start of dynamic section
+            form_html += '<div id="groupContentSection">'
+
+            # One .group-content-item block to duplicate
+            form_html += '<div class="group-content-item mb-3 border p-3 rounded">'
             for field_name, field in form_group.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
+                # Adjust name to use array notation for multiple sets
+                array_field_name = f"{field_name}"
                 form_html += f'<div class="mb-3">'
                 form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
-                form_html += field.widget.render(field_name, None)
+                form_html += field.widget.render(array_field_name, None)
                 form_html += '</div>'
-            form_html += '</div>'
+            form_html += '</div>'  # End .group-content-item
 
+            form_html += '</div>'  # End #groupContentSection
+
+            # Add Group Content Button
+            form_html += """
+                <button type="button" id="addGroupContentBtn" class="btn btn-outline-primary btn-sm mt-2">
+                    <i class="fas fa-plus-circle me-1"></i>Add Group Content
+                </button>
+            """
+
+            form_html += '</div>'  # End outer group-content container
+
+        # Return success JSON
         return JsonResponse({
             'success': True,
             'html': form_html,
@@ -234,7 +255,6 @@ def get_component_form(request, component_id):
             'success': False,
             'error': f"Error fetching component form: {str(e)}"
         })
-
 
 @login_required
 def delete_content(request, content_id):
