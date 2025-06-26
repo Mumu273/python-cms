@@ -91,9 +91,8 @@
         <thead class="bg-custom-light">
           <tr>
             <th class="fw-semibold py-3">#</th>
-            <th class="fw-semibold py-3">Component</th>
-            <th class="fw-semibold py-3">Data Preview</th>
-            <th class="fw-semibold py-3">Created</th>
+            <th class="fw-semibold py-3 text-center">Component</th>
+            <th class="fw-semibold py-3 text-center">Created At</th>
             <th class="fw-semibold py-3 text-center">Actions</th>
           </tr>
         </thead>
@@ -101,21 +100,13 @@
           {% for content in contents %}
           <tr>
             <td class="py-3">{{ forloop.counter }}</td>
-            <td class="py-3">
+            <td class="py-3 text-center">
               <div>
                 <strong>{{ content.component.component_name }}</strong>
               </div>
             </td>
-            <td class="py-3">
-              <div class="text-truncate" style="max-width: 200px;">
-                {% if content.data %}
-                  {{ content.data|truncatechars:50 }}
-                {% else %}
-                  <em class="text-muted">No data</em>
-                {% endif %}
-              </div>
-            </td>
-            <td class="py-3">
+
+            <td class="py-3 text-center">
               {{ content.created_at|date:"M d, Y" }}
             </td>
             <td class="text-center py-3">

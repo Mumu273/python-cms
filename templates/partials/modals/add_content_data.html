@@ -8,9 +8,23 @@
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
+
       <div class="modal-body">
         <form id="addContentForm" method="POST" enctype="multipart/form-data">
           {% csrf_token %}
+
+          <!-- Menu Info (readonly display) -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold">
+              <i class="fas fa-folder me-1"></i>Target Menu
+            </label>
+            <div class="form-control bg-light" readonly>
+              <strong>{{ menu.menu_title }}</strong>
+              {% if menu.description %}
+                <small class="text-muted d-block">{{ menu.description }}</small>
+              {% endif %}
+            </div>
+          </div>
 
           <!-- Component Selection -->
           <div class="mb-4">
@@ -34,37 +48,25 @@
             </div>
           </div>
 
-          <!-- Menu Information (Read-only) -->
-          <div class="mb-4">
-            <label class="form-label fw-semibold">
-              <i class="fas fa-folder me-1"></i>Target Menu
-            </label>
-            <div class="form-control bg-light" readonly>
-              <strong>{{ menu.menu_title }}</strong>
-              {% if menu.description %}
-                <small class="text-muted d-block">{{ menu.description }}</small>
-              {% endif %}
-            </div>
-          </div>
-
           <!-- Dynamic form fields will be loaded here after component selection -->
           <div id="dynamicFormFields" class="d-none">
             <hr class="my-4">
             <h6 class="fw-semibold mb-3">
-              <i class="fas fa-edit me-1"></i>Content Details
+              <i class="fas fa-edit me-1"></i>Component Details
             </h6>
             <div id="formFieldsContainer">
-              <!-- Dynamic fields will be inserted here -->
+              <!-- Dynamic fields (single/group) will be inserted here -->
             </div>
           </div>
 
         </form>
       </div>
+
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
           <i class="fas fa-times me-1"></i>Cancel
         </button>
-        <button type="submit" form="addContentForm" class="btn" style="background-color: #ff5722; color: white" id="submitBtn" disabled>
+        <button type="submit" class="btn" id="contentSubmitBtn" style="background-color: #ff5722; color: white" disabled>
           <i class="fas fa-save me-1"></i>Add Content
         </button>
       </div>
@@ -73,84 +75,80 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const componentSelect = document.getElementById('componentSelect');
-    const dynamicFormFields = document.getElementById('dynamicFormFields');
-    const formFieldsContainer = document.getElementById('formFieldsContainer');
-    const submitBtn = document.getElementById('submitBtn');
-    const addContentForm = document.getElementById('addContentForm');
+document.addEventListener('DOMContentLoaded', function () {
+  const componentSelect = document.getElementById('componentSelect');
+  const dynamicFormFields = document.getElementById('dynamicFormFields');
+  const formFieldsContainer = document.getElementById('formFieldsContainer');
+  const submitBtn = document.getElementById('contentSubmitBtn');
+  const addContentForm = document.getElementById('addContentForm');
 
-    // Handle component selection change
-    componentSelect.addEventListener('change', function() {
-        const componentId = this.value;
+  // Load dynamic fields when component changes
+  componentSelect.addEventListener('change', function () {
+    const componentId = this.value;
 
-        if (componentId) {
-            // Show loading state
-            formFieldsContainer.innerHTML = '<div class="text-center py-3"><i class="fas fa-spinner fa-spin me-2"></i>Loading form fields...</div>';
-            dynamicFormFields.classList.remove('d-none');
-            submitBtn.disabled = true;
+    if (componentId) {
+      formFieldsContainer.innerHTML = '<div class="text-center py-3"><i class="fas fa-spinner fa-spin me-2"></i>Loading form fields...</div>';
+      dynamicFormFields.classList.remove('d-none');
+      submitBtn.disabled = true;
 
-            // Fetch dynamic form fields via AJAX
-            fetch(`/content/get_component_form/${componentId}/`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        formFieldsContainer.innerHTML = data.html;
-                        submitBtn.disabled = false;
-                    } else {
-                        formFieldsContainer.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error: ${data.error}</div>`;
-                    }
-                })
-                .catch(error => {
-                    console.error('Error loading form fields:', error);
-                    formFieldsContainer.innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error loading form fields. Please try again.</div>';
-                });
-        } else {
-            // Hide dynamic fields if no component selected
-            dynamicFormFields.classList.add('d-none');
-            submitBtn.disabled = true;
-        }
-    });
+      fetch(`/content/get_component_form/${componentId}/`)
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            formFieldsContainer.innerHTML = data.html;
+            submitBtn.disabled = false;
+          } else {
+            formFieldsContainer.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>${data.error}</div>`;
+          }
+        })
+        .catch(error => {
+          console.error('Error loading form fields:', error);
+          formFieldsContainer.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error loading form fields</div>`;
+        });
+    } else {
+      dynamicFormFields.classList.add('d-none');
+      formFieldsContainer.innerHTML = '';
+      submitBtn.disabled = true;
+    }
+  });
 
-    // Handle form submission
-    addContentForm.addEventListener('submit', function(e) {
-        e.preventDefault();
+  // Submit handler with dynamic action
+  submitBtn.addEventListener('click', function (e) {
+    e.preventDefault();
 
-        const componentId = componentSelect.value;
-        if (!componentId) {
-            alert('Please select a component first.');
-            return;
-        }
+    const componentId = componentSelect.value;
+    if (!componentId) {
+      alert('Please select a component.');
+      return;
+    }
 
-        // Update form action URL
-        this.action = `/content/add_content_data/{{ menu.id }}/${componentId}/`;
+    const menuId = "{{ menu.id }}";
+    addContentForm.action = `/content/add_content_data/${menuId}/${componentId}/`;
 
-        // Submit the form
-        this.submit();
-    });
+    console.log("Form submitting to:", addContentForm.action);  // Debug
+    addContentForm.submit();
+  });
 
-    // Reset form when modal is closed
-    document.getElementById('addContentModal').addEventListener('hidden.bs.modal', function() {
-        componentSelect.value = '';
-        dynamicFormFields.classList.add('d-none');
-        formFieldsContainer.innerHTML = '';
-        submitBtn.disabled = true;
-    });
+  // Reset modal when closed
+  document.getElementById('addContentModal').addEventListener('hidden.bs.modal', function () {
+    componentSelect.value = '';
+    dynamicFormFields.classList.add('d-none');
+    formFieldsContainer.innerHTML = '';
+    submitBtn.disabled = true;
+  });
 });
 </script>
 
 <style>
 #addContentModal .modal-body {
-    max-height: 70vh;
-    overflow-y: auto;
+  max-height: 70vh;
+  overflow-y: auto;
 }
-
 #componentSelect {
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3E%3C/svg%3E");
 }
-
 .form-select:focus {
-    border-color: #ff5722;
-    box-shadow: 0 0 0 0.2rem rgba(255, 87, 34, 0.25);
+  border-color: #ff5722;
+  box-shadow: 0 0 0 0.2rem rgba(255, 87, 34, 0.25);
 }
 </style>

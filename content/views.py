@@ -20,7 +20,7 @@ from external.generator.field_generator import generate_dynamic_form
 
 @login_required
 def add_content_data(request, menu_id, component_id):
-    component = get_object_or_404(ComponentMapping, id=component_id)
+    component = ComponentMapping.objects.filter(id=component_id).first()
     menu = get_object_or_404(Menu, id=menu_id)
 
     DynamicFormClassSingle = DynamicFormClassGroup = None
@@ -30,7 +30,7 @@ def add_content_data(request, menu_id, component_id):
     if component.component_property_single:
         DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
 
-    if component.component_property_double:
+    if component.component_property_group:
         DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
 
     if request.method == "POST":
@@ -44,10 +44,10 @@ def add_content_data(request, menu_id, component_id):
 
         if valid_single and valid_group:
             content_data_single = {}
-            content_data_double = {}
+            content_data_group = {}
 
             # Handle file saving and cleaned data for each form
-            for form, target_dict in [(form_single, content_data_single), (form_group, content_data_double)]:
+            for form, target_dict in [(form_single, content_data_single), (form_group, content_data_group)]:
                 if form:
                     for key, value in form.cleaned_data.items():
                         if isinstance(value, InMemoryUploadedFile):
@@ -72,8 +72,8 @@ def add_content_data(request, menu_id, component_id):
                     menu=menu,
                     component=component,
                     defaults={
-                        "content_data_single": content_data_single or None,
-                        "content_data_double": content_data_double or None,
+                        "data_single": content_data_single or None,
+                        "data_group": content_data_group or None,
                     }
                 )
                 messages.success(request, f"Content added successfully for {component.component_name}!")
@@ -95,7 +95,7 @@ def add_content_data(request, menu_id, component_id):
         if DynamicFormClassGroup:
             form_group = DynamicFormClassGroup()
     # return redirect('content_data_list', menu_id=menu.id)
-    return render(request, 'partials/modals/content/add_content.html', {
+    return render(request, 'partials/modals/add_content_data.html', {
         'form_single': form_single,
         'form_group': form_group,
         'component': component,
@@ -164,7 +164,7 @@ def update_content_data(request, content_id):
 @login_required
 def content_data_list(request, menu_id):
     menu_obj = get_object_or_404(Menu, id=menu_id)
-    content_qs = ContentData.active_objects.filter(menu=menu_id)
+    content_qs = ContentData.active_objects.filter(menu=menu_id, is_active=True)
 
     # Get all available components for the dropdown
     components = ComponentMapping.objects.all().order_by('component_name')
@@ -174,55 +174,65 @@ def content_data_list(request, menu_id):
         "contents": content_qs,
         "components": components
     }
-    return render(request, "pageSection/page_content_list.html", context)
+    return render(request, "content/page_content_list.html", context)
 
 
 @login_required
 def get_component_form(request, component_id):
-    """AJAX endpoint to get dynamic form fields for a component"""
+    """AJAX endpoint to return form fields for a selected component (single + group sections)"""
     try:
         component = get_object_or_404(ComponentMapping, id=component_id)
 
-        # Use your existing dynamic form generator
-        DynamicFormClass = generate_dynamic_form(component)
-        form = DynamicFormClass()
-
-        # Render form fields as HTML
+        form_single = form_group = None
         form_html = ""
-        for field_name, field in form.fields.items():
-            form_html += f'<div class="mb-3">'
-            form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
 
-            # Render the field with proper CSS classes
-            field.widget.attrs.update({'class': 'form-control'})
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.update({'rows': 4})
-            elif isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs.update({'class': 'form-check-input'})
-                form_html += f'<div class="form-check">'
+        # Generate forms if properties exist
+        if component.component_property_single:
+            DynamicFormSingle = generate_dynamic_form(component_property=component.component_property_single)
+            form_single = DynamicFormSingle()
+
+        if component.component_property_group:
+            DynamicFormGroup = generate_dynamic_form(component_property=component.component_property_group)
+            form_group = DynamicFormGroup()
+
+        # Render the form sections to HTML
+        if form_single:
+            form_html += '<div class="mb-4 p-3 border rounded">'
+            form_html += '<h6 class="text-primary">Single Content</h6>'
+            for field_name, field in form_single.fields.items():
+                field.widget.attrs.update({'class': 'form-control'})
+                form_html += f'<div class="mb-3">'
+                form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
                 form_html += field.widget.render(field_name, None)
-                form_html += f'<label class="form-check-label" for="{field_name}">{field.label}</label>'
-                form_html += f'</div>'
                 form_html += '</div>'
-                continue
+            form_html += '</div>'
 
-            form_html += field.widget.render(field_name, None)
-
-            if field.help_text:
-                form_html += f'<div class="form-text">{field.help_text}</div>'
+        if form_group:
+            form_html += '<div class="mb-4 p-3 border rounded">'
+            form_html += '<h6 class="text-success">Group Content</h6>'
+            for field_name, field in form_group.fields.items():
+                field.widget.attrs.update({'class': 'form-control'})
+                form_html += f'<div class="mb-3">'
+                form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+                form_html += field.widget.render(field_name, None)
+                form_html += '</div>'
             form_html += '</div>'
 
         return JsonResponse({
             'success': True,
             'html': form_html,
             'component_name': component.component_name,
-            'fields_count': len(form.fields)
+            'fields_count': (
+                len(form_single.fields) if form_single else 0
+            ) + (
+                len(form_group.fields) if form_group else 0
+            )
         })
 
     except Exception as e:
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': f"Error fetching component form: {str(e)}"
         })
 
 
