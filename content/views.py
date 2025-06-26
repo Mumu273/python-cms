@@ -34,10 +34,26 @@ def add_content_data(request, menu_id, component_id):
         DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
 
     if request.method == "POST":
+        post_single = {}
+        post_group = {}
+        files_single = {}
+        files_group = {}
+
+        for key, value in request.POST.items():
+            if key.startswith("group__"):
+                post_group[key.replace("group__", "")] = value
+            else:
+                post_single[key] = value
+
+        for key, file in request.FILES.items():
+            if key.startswith("group__"):
+                files_group[key.replace("group__", "")] = file
+            else:
+                files_single[key] = file
         if DynamicFormClassSingle:
-            form_single = DynamicFormClassSingle(request.POST, request.FILES)
+            form_single = DynamicFormClassSingle(request.POST, files_single)
         if DynamicFormClassGroup:
-            form_group = DynamicFormClassGroup(request.POST, request.FILES)
+            form_group = DynamicFormClassGroup(request.POST, files_group)
 
         valid_single = form_single.is_valid() if form_single else True
         valid_group = form_group.is_valid() if form_group else True
@@ -220,7 +236,7 @@ def get_component_form(request, component_id):
             for field_name, field in form_group.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
                 # Adjust name to use array notation for multiple sets
-                array_field_name = f"{field_name}"
+                array_field_name = f"group__{field_name}"
                 form_html += f'<div class="mb-3">'
                 form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
                 form_html += field.widget.render(array_field_name, None)
