@@ -95,7 +95,7 @@ def add_content_data(request, menu_id, component_id):
         if DynamicFormClassGroup:
             form_group = DynamicFormClassGroup()
     # return redirect('content_data_list', menu_id=menu.id)
-    return render(request, 'partials/modals/add_content_data.html', {
+    return render(request, 'partials/modals/content/add_content.html', {
         'form_single': form_single,
         'form_group': form_group,
         'component': component,
