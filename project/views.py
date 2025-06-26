@@ -25,6 +25,25 @@ def project_category_list(request):
 
 
 @login_required
+def add_project_category(request):
+    if request.method == 'POST':
+
+        form = ProjectCategoryForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Project category successfully added!")
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{error}")
+        return redirect('project_category_list')
+    else:
+        form = ProjectCategoryForm()
+    context = {"form": form}
+    return render(request, 'partials/modals/project_category/add_project_category.html', context)
+
+
+@login_required
 def project_list_view(request):
     project_qs = Project.objects.filter(is_active=True)
     project_category = ProjectCategory.objects.filter(is_active=True)
