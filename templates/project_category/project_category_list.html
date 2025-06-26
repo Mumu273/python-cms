@@ -96,7 +96,8 @@
               </button>
             </td>
           </tr>
-          {% with project=project %}
+          {% with category=category %}
+            {% include 'partials/modals/project_category/delete_project_category.html' %}
             {% include 'partials/modals/project_category/update_project_category.html' %}
           {% endwith %}
         {% endfor %}

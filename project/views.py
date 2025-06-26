@@ -62,6 +62,20 @@ def update_project_category(request, category_id):
 
 
 @login_required
+def delete_project_category(request, category_id):
+    category = ProjectCategory.objects.filter(id=category_id).first()
+    if not category:
+        messages.error(request, "Project category not found. Try with a valid category id.")
+
+    if request.method == "POST":
+        category.is_active = False
+        category.save()
+        messages.success(request, "Project category successfully deleted!")
+        return redirect("project_category_list")
+    return render(request, 'project_category/delete_project_category.html', {"category": category})
+
+
+@login_required
 def project_list_view(request):
     project_qs = Project.objects.filter(is_active=True)
     project_category = ProjectCategory.objects.filter(is_active=True)
