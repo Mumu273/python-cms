@@ -96,6 +96,9 @@
               </button>
             </td>
           </tr>
+          {% with project=project %}
+            {% include 'partials/modals/project_category/update_project_category.html' %}
+          {% endwith %}
         {% endfor %}
       {% else %}
         <tr>
