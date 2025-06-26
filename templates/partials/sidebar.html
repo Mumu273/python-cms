@@ -19,6 +19,27 @@
     </div>
 
     <div class="category">
+      <div class="category-header" id="projectCategoryToggle">
+        <a href="{% url 'project_category_list' %}">
+          <i class="fas fa-th-large me-2"></i>
+          <span class="nav-text">Project Category</span>
+        </a>
+        <i class="fas fa-chevron-down toggle-icon"></i>
+      </div>
+      <div class="category-items" id="projectCategorySubmenu">
+        <!-- Dynamic Project List -->
+        {% if categories %} {% for category in categories %}
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-project-diagram me-2"></i>
+            <span class="nav-text">{{ category.category_name }}</span>
+          </a>
+        </div>
+        {% endfor %} {% endif %}
+      </div>
+    </div>
+
+    <div class="category">
       <div class="category-header" id="projectsToggle">
         <a href="{% url 'project_list' %}">
           <i class="fas fa-th-large me-2"></i>
@@ -38,6 +59,8 @@
         {% endfor %} {% endif %}
       </div>
     </div>
+
+
 
     <!-- New Pages Menu -->
 
