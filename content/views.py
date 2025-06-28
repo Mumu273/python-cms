@@ -295,5 +295,5 @@ def delete_content(request, content_id):
         content.save()
         messages.success(request, "Content successfully deleted!")
         return redirect("content_data_list", menu_id=content.menu.id)
-    return render(request, 'contents/delete_content.html', {"content": content})
+    return render(request, 'partials/modals/content/delete_content.html', {"content": content})
 

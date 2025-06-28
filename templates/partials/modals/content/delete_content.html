@@ -1,0 +1,58 @@
+<!-- Delete Project Modal -->
+<div
+  class="modal fade"
+  id="deleteContentModal{{ content.id }}"
+  tabindex="-1"
+  aria-labelledby="deleteContentModalLabel{{ content.id }}"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <!-- Header -->
+      <div class="modal-header bg-danger text-white rounded-top-4">
+        <h5 class="modal-title" id="deleteContentModalLabel{{ content.id }}">
+          Confirm Deletion
+        </h5>
+        <button
+          type="button"
+          class="btn-close btn-close-white"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body text-center p-4">
+        <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+        <p class="fs-5">
+          Are you sure you want to delete content of component
+          <strong>"{{ content.component.component_name }}"</strong> of {{ content.menu.menu_title }}?
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <form
+          action="{% url 'delete_content_data' content.id %}"
+          method="POST"
+          enctype="multipart/form-data"
+        >
+          {% csrf_token %}
+            <button
+            type="submit"
+            class="btn btn-danger px-4"
+          >
+            Yes, Delete
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary px-4 me-2"
+            data-bs-dismiss="modal"
+          >
+            Cancel
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

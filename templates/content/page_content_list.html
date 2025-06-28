@@ -111,40 +111,27 @@
             </td>
             <td class="text-center py-3">
               <div class="action-buttons">
-                <a href="#"
-                   class="btn btn-sm btn-outline-primary border-0"
-                   data-bs-toggle="tooltip"
-                   title="Edit">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary border-0"
+                  data-bs-toggle="modal"
+                  data-bs-target="#updateContentModalLabel{{ content.id }}"
+                  title="Edit"
+                >
                   <i class="fas fa-edit"></i>
-                </a>
+                </button>
                 <button class="btn btn-sm btn-outline-danger border-0"
                         data-bs-toggle="modal"
-                        data-bs-target="#deleteModal{{ content.id }}"
+                        data-bs-target="#deleteContentModal{{ content.id }}"
                         title="Delete">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
             </td>
           </tr>
-
-          <!-- Delete Confirmation Modal -->
-          <div class="modal fade" id="deleteModal{{ content.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ content.id }}" aria-hidden="true">
-            <div class="modal-dialog">
-              <div class="modal-content">
-                <div class="modal-header">
-                  <h5 class="modal-title" id="deleteModalLabel{{ content.id }}">Confirm Delete</h5>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                  Are you sure you want to delete this content? This action cannot be undone.
-                </div>
-                <div class="modal-footer">
-                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                  <a href="#" class="btn btn-danger">Yes, Delete</a>
-                </div>
-              </div>
-            </div>
-          </div>
+          {% with content=content %}
+            {% include 'partials/modals/content/delete_content.html' %}
+          {% endwith %}
           {% endfor %}
         </tbody>
       </table>
