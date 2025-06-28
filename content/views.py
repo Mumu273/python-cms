@@ -16,6 +16,7 @@ from django.template.loader import render_to_string
 from django import forms
 import json
 from external.generator.field_generator import generate_dynamic_form
+from external.get_content_dict import get_content_value
 
 
 @login_required
@@ -38,58 +39,63 @@ def add_content_data(request, menu_id, component_id):
         post_group = {}
         files_single = {}
         files_group = {}
+        group_list = []
+        valid_group = False
 
-        for key, value in request.POST.items():
+        for key in request.POST:
             if key.startswith("group__"):
-                post_group[key.replace("group__", "")] = value
+                values = request.POST.getlist(key)
+                post_group[key.replace("group__", "")] = values
             else:
-                post_single[key] = value
+                post_single[key] = request.POST[key]
 
-        for key, file in request.FILES.items():
+        for key in request.FILES:
             if key.startswith("group__"):
-                files_group[key.replace("group__", "")] = file
+                files = request.FILES.getlist(key)
+                files_group[key.replace("group__", "")] = files
             else:
-                files_single[key] = file
+                files_single[key] = request.FILES[key]
+
         if DynamicFormClassSingle:
             form_single = DynamicFormClassSingle(request.POST, files_single)
         if DynamicFormClassGroup:
-            form_group = DynamicFormClassGroup(request.POST, files_group)
+            if len(post_group) != 0 and len(files_group) != 0:
+                first_key = next(iter(post_group))
+                first_value = post_group[first_key]
 
+                for i in range(0,len(first_value)):
+                    data = {
+                        **{k: v[i] for k, v in post_group.items()},
+                        **{k: v[i] for k, v in files_group.items()}
+                    }
+                    form_group = DynamicFormClassGroup(request.POST, data)
+                    valid_group = form_group.is_valid()
+                    if valid_group:
+                        group_list.append(data)
+                form_group.cleaned_data = group_list
         valid_single = form_single.is_valid() if form_single else True
-        valid_group = form_group.is_valid() if form_group else True
 
         if valid_single and valid_group:
             content_data_single = {}
-            content_data_group = {}
+            content_data_group_list = []
 
-            # Handle file saving and cleaned data for each form
-            for form, target_dict in [(form_single, content_data_single), (form_group, content_data_group)]:
-                if form:
-                    for key, value in form.cleaned_data.items():
-                        if isinstance(value, InMemoryUploadedFile):
-                            file_obj = value
-                            file_name = f"{uuid.uuid4()}_{file_obj.name}"
-                            file_path = os.path.join("uploads", "content_data", file_name)
+            if form_single:
+                for key, value in form_single.cleaned_data.items():
+                    content_data_single[key] = get_content_value(request, value)
 
-                            full_path = os.path.join(settings.MEDIA_ROOT, file_path)
-                            os.makedirs(os.path.dirname(full_path), exist_ok=True)
-
-                            with open(full_path, 'wb+') as destination:
-                                for chunk in file_obj.chunks():
-                                    destination.write(chunk)
-
-                            target_dict[key] = request.build_absolute_uri(settings.MEDIA_URL + file_path)
-                        else:
-                            target_dict[key] = value
-
-            # Now save everything in one DB hit
+            if form_group:
+                for item in form_group.cleaned_data:
+                    content_data_group = {}
+                    for key, value in item.items():
+                        content_data_group[key] = get_content_value(request, value)
+                    content_data_group_list.append(content_data_group)
             try:
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
                     defaults={
                         "data_single": content_data_single or None,
-                        "data_group": content_data_group or None,
+                        "data_group": content_data_group_list or None,
                     }
                 )
                 messages.success(request, f"Content added successfully for {component.component_name}!")
