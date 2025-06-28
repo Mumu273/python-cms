@@ -237,8 +237,8 @@ def get_component_form(request, component_id):
             # Start of dynamic section
             form_html += '<div id="groupContentSection">'
 
-            # One .group-content-item block to duplicate
-            form_html += '<div class="group-content-item mb-3 border p-3 rounded">'
+            # One .group-wrapper block to duplicate (matching JavaScript expectations)
+            form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
             for field_name, field in form_group.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
                 # Adjust name to use array notation for multiple sets
@@ -247,13 +247,19 @@ def get_component_form(request, component_id):
                 form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
                 form_html += field.widget.render(array_field_name, None)
                 form_html += '</div>'
-            form_html += '</div>'  # End .group-content-item
+
+            # Add remove button for group items
+            form_html += '<button type="button" class="btn btn-sm btn-danger remove-group-btn mt-2">'
+            form_html += '<i class="fas fa-trash me-1"></i>Remove Group'
+            form_html += '</button>'
+
+            form_html += '</div>'  # End .group-wrapper
 
             form_html += '</div>'  # End #groupContentSection
 
-            # Add Group Content Button
+            # Add Group Content Button with custom styling
             form_html += """
-                <button type="button" id="addGroupContentBtn" class="btn btn-outline-primary btn-sm mt-2">
+                <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
@@ -266,10 +272,10 @@ def get_component_form(request, component_id):
             'html': form_html,
             'component_name': component.component_name,
             'fields_count': (
-                len(form_single.fields) if form_single else 0
-            ) + (
-                len(form_group.fields) if form_group else 0
-            )
+                                len(form_single.fields) if form_single else 0
+                            ) + (
+                                len(form_group.fields) if form_group else 0
+                            )
         })
 
     except Exception as e:
