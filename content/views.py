@@ -257,8 +257,8 @@ def get_component_form(request, component_id):
                 form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
                 form_html += field.widget.render(array_field_name, None)
                 form_html += '</div>'
-            form_html += '<button type="button" class="btn btn-sm btn-danger remove-group-btn mt-2">'
-            form_html += '<i class="fas fa-trash me-1"></i>Remove Group</button>'
+            # form_html += '<button type="button" class="btn btn-sm btn-danger remove-group-btn mt-2">'
+            # form_html += '<i class="fas fa-trash me-1"></i>Remove Group</button>'
             form_html += '</div></div>'
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
