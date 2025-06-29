@@ -1,0 +1,465 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% block title %}Update Content{% endblock %}
+
+{% block content %}
+<style>
+  .add-content-container {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 30px;
+  }
+  .form-select:focus {
+    border-color: #ff5722;
+    box-shadow: 0 0 0 0.2rem rgba(255, 87, 34, 0.25);
+  }
+  #formFieldsContainer {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .group-wrapper {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 15px;
+    position: relative;
+  }
+  .file-preview {
+    border: 1px solid #ddd;
+    padding: 4px;
+    border-radius: 4px;
+    background: #f9f9f9;
+    max-width: 200px;
+    margin-top: 10px;
+  }
+  .group-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+</style>
+
+<div class="container-fluid add-content-container">
+  <h4 class="fw-bold mb-4">
+    <i class="fas fa-plus-circle me-2 text-danger"></i>Update Content
+  </h4>
+
+  <form id="updateContentForm" method="POST" enctype="multipart/form-data" name="updateContentForm">
+    {% csrf_token %}
+
+    <!-- Hidden input for the content ID (for your JS to pick up and send) -->
+    <input type="hidden" id="contentIdHolder" name="content_id" value="{{ contents.id }}">
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold">
+        <i class="fas fa-folder me-1"></i>Target Menu
+      </label>
+      <div class="form-control bg-light" readonly>
+        <strong>{{ menu.menu_title }}</strong>
+        {% if menu.description %}
+          <small class="text-muted d-block">{{ menu.description }}</small>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label for="componentSelect" class="form-label fw-semibold">
+        <i class="fas fa-puzzle-piece me-1"></i>Select Component
+      </label>
+      <select class="form-select" id="componentSelect" name="component_id" required>
+        <option value="" disabled {% if not selected_component_id %}selected{% endif %}>Choose a component...</option>
+        {% for component in components %}
+          <option value="{{ component.id }}" {% if component.id == selected_component_id %}selected{% endif %}>
+            {{ component.component_name }}
+            {% if component.description %}
+              - {{ component.description|truncatechars:50 }}
+            {% endif %}
+          </option>
+        {% endfor %}
+      </select>
+      <div class="form-text">
+        <i class="fas fa-info-circle me-1"></i>Select the component type for this content item
+      </div>
+    </div>
+
+    <!-- Dynamic fields will be injected here by JS -->
+    <div id="dynamicFormFields" class="{% if selected_component_id %} {% else %}d-none{% endif %}">
+      <hr class="my-4">
+      <h6 class="fw-semibold mb-3">
+        <i class="fas fa-edit me-1"></i>Component Details
+      </h6>
+      <div id="formFieldsContainer">
+        {% if form_single or group_forms %}
+          <!-- Render your initial forms server-side for faster load and SEO -->
+          {% if form_single %}
+            <div class="mb-4 p-3 border rounded">
+              <h6 class="text-primary">Single Content</h6>
+              {% for field in form_single %}
+                <div class="mb-3">
+                  {{ field.label_tag }}
+                  {{ field }}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if group_forms %}
+            <div class="mb-4 p-3 border rounded">
+              <h6 class="text-success">Group Content</h6>
+              <div id="groupContentSection">
+                {% for form in group_forms %}
+                  <div class="group-wrapper mb-3 border p-3 rounded">
+                    {% for field in form %}
+                      <div class="mb-3">
+                        {{ field.label_tag }}
+                        {{ field }}
+                      </div>
+                    {% endfor %}
+                    <!-- You can put your clear/remove group buttons here -->
+                  </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
+                <i class="fas fa-plus-circle me-1"></i>Add Group Content
+              </button>
+            </div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex justify-content-between">
+      <a href="{% url 'content_data_list' menu.id %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Back to List
+      </a>
+      <button type="submit" class="btn" id="contentSubmitBtn" style="background-color: #ff5722; color: white" {% if not selected_component_id %}disabled{% endif %}>
+        <i class="fas fa-save me-1"></i>Save Content
+      </button>
+    </div>
+  </form>
+</div>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const componentSelect = document.getElementById('componentSelect');
+  const dynamicFormFields = document.getElementById('dynamicFormFields');
+  const formFieldsContainer = document.getElementById('formFieldsContainer');
+  const submitBtn = document.getElementById('contentSubmitBtn');
+  const addContentForm = document.getElementById('updateContentForm');
+
+  // Helper: attach file preview to inputs
+  function attachFilePreview(input) {
+    input.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      let preview = this.nextElementSibling;
+      if (preview && preview.classList.contains('file-preview')) {
+        preview.remove();
+      }
+
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.classList.add('file-preview');
+          img.style.maxWidth = '200px';
+          img.style.marginTop = '10px';
+          this.insertAdjacentElement('afterend', img);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = `Selected file: ${file.name}`;
+        span.classList.add('file-preview');
+        span.style.marginTop = '10px';
+        this.insertAdjacentElement('afterend', span);
+      }
+    });
+  }
+
+  // To keep track of group indices for naming fields uniquely
+  let groupIndex = 0;
+
+  // Load form fields when component changes, including content_id if present
+  function loadComponentForm(componentId, contentId = null) {
+    formFieldsContainer.innerHTML = '<div class="text-center py-3"><i class="fas fa-spinner fa-spin me-2"></i>Loading form fields...</div>';
+    dynamicFormFields.classList.remove('d-none');
+    submitBtn.disabled = true;
+
+    // Build URL with query params correctly
+    let url = `/content/get_component_form_update/${contentId}/`;
+
+
+    fetch(url)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          formFieldsContainer.innerHTML = data.html;
+          submitBtn.disabled = false;
+
+          // Reset group index based on number of existing groups
+          const groups = formFieldsContainer.querySelectorAll('.group-wrapper');
+          groupIndex = groups.length;
+
+          // Attach file previews
+          formFieldsContainer.querySelectorAll('input[type="file"]').forEach(input => {
+            attachFilePreview(input);
+          });
+
+          // Add Group Content button functionality
+          const groupContentSection = document.getElementById("groupContentSection");
+          const addGroupBtn = document.getElementById("addGroupContentBtn");
+
+          if (groupContentSection && addGroupBtn) {
+            addGroupBtn.onclick = () => {
+              const lastGroupWrapper = groupContentSection.querySelector(".group-wrapper:last-of-type");
+              if (!lastGroupWrapper) return;
+
+              // Clone last group wrapper
+              const newGroupWrapper = lastGroupWrapper.cloneNode(true);
+
+              // Remove existing buttons from clone to avoid duplicates
+              const existingButtons = newGroupWrapper.querySelectorAll('.group-btns');
+              existingButtons.forEach(btnGroup => btnGroup.remove());
+
+              // Reset input values and fix names for new index
+              const inputs = newGroupWrapper.querySelectorAll("input, select, textarea");
+              inputs.forEach(input => {
+                // Clear file inputs and remove previews
+                if (input.type === 'file') {
+                  input.value = null;
+                  const next = input.nextElementSibling;
+                  if (next && next.classList.contains('file-preview')) {
+                    next.remove();
+                  }
+                } else {
+                  input.value = '';
+                }
+
+                // Update name attribute to new index (assumes name format: group__fieldname_idx)
+                const name = input.getAttribute('name');
+                if (name) {
+                  const newName = name.replace(/_\d+$/, `_${groupIndex}`);
+                  input.setAttribute('name', newName);
+                }
+
+                // Also update id attribute to avoid duplicates
+                const id = input.getAttribute('id');
+                if (id) {
+                  const newId = id.replace(/_\d+$/, `_${groupIndex}`);
+                  input.setAttribute('id', newId);
+                }
+
+                // Update label's for attribute to match new id
+                const label = newGroupWrapper.querySelector(`label[for="${id}"]`);
+                if (label) {
+                  label.setAttribute('for', input.getAttribute('id'));
+                }
+              });
+
+              // Add fresh buttons for clear and remove
+              const groupBtns = document.createElement('div');
+              groupBtns.className = 'group-btns';
+
+              const clearBtn = document.createElement('button');
+              clearBtn.type = 'button';
+              clearBtn.className = 'btn btn-warning btn-sm';
+              clearBtn.textContent = 'Clear';
+              clearBtn.onclick = () => {
+                inputs.forEach(input => {
+                  if (input.type === 'file') {
+                    input.value = null;
+                    const preview = input.nextElementSibling;
+                    if (preview && preview.classList.contains('file-preview')) {
+                      preview.remove();
+                    }
+                  } else {
+                    input.value = '';
+                  }
+                });
+              };
+
+              const removeBtn = document.createElement('button');
+              removeBtn.type = 'button';
+              removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
+              removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+
+              groupBtns.appendChild(clearBtn);
+              groupBtns.appendChild(removeBtn);
+
+              newGroupWrapper.appendChild(groupBtns);
+              groupContentSection.appendChild(newGroupWrapper);
+
+              groupIndex++;
+            };
+          }
+
+          // Add clear button to single data section
+          const singleFieldsContainer = formFieldsContainer.querySelector('div.mb-4.p-3.border.rounded:first-child');
+          if (singleFieldsContainer) {
+            // Avoid multiple clear buttons
+            if (!singleFieldsContainer.querySelector('.btn-warning.clear-single-btn')) {
+              const singleFields = singleFieldsContainer.querySelectorAll('input, select, textarea');
+              const clearBtn = document.createElement('button');
+              clearBtn.type = 'button';
+              clearBtn.className = 'btn btn-warning btn-sm clear-single-btn';
+              clearBtn.textContent = 'Clear';
+              clearBtn.style.marginTop = '10px';
+              clearBtn.onclick = () => {
+                singleFields.forEach(input => {
+                  if (input.type === 'file') {
+                    input.value = null;
+                    const preview = input.nextElementSibling;
+                    if (preview && preview.classList.contains('file-preview')) {
+                      preview.remove();
+                    }
+                  } else {
+                    input.value = '';
+                  }
+                });
+              };
+              singleFieldsContainer.appendChild(clearBtn);
+            }
+          }
+
+          // Add clear & remove buttons to existing group wrappers if missing
+          formFieldsContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
+            if (!wrapper.querySelector('.group-btns')) {
+              const inputs = wrapper.querySelectorAll('input, select, textarea');
+              const groupBtns = document.createElement('div');
+              groupBtns.className = 'group-btns';
+
+              const clearBtn = document.createElement('button');
+              clearBtn.type = 'button';
+              clearBtn.className = 'btn btn-warning btn-sm';
+              clearBtn.textContent = 'Clear';
+              clearBtn.onclick = () => {
+                inputs.forEach(input => {
+                  if (input.type === 'file') {
+                    input.value = null;
+                    const preview = input.nextElementSibling;
+                    if (preview && preview.classList.contains('file-preview')) {
+                      preview.remove();
+                    }
+                  } else {
+                    input.value = '';
+                  }
+                });
+              };
+
+              const removeBtn = document.createElement('button');
+              removeBtn.type = 'button';
+              removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
+              removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+
+              groupBtns.appendChild(clearBtn);
+              groupBtns.appendChild(removeBtn);
+              wrapper.appendChild(groupBtns);
+            }
+          });
+
+        } else {
+          formFieldsContainer.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>${data.error}</div>`;
+        }
+      })
+      .catch(error => {
+        console.error('Error loading form fields:', error);
+        formFieldsContainer.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>Error loading form fields</div>`;
+      });
+  }
+
+  // On component select change, load the form
+  componentSelect.addEventListener('change', function () {
+    const componentId = this.value;
+    // Assuming you have a JS variable or hidden input holding content_id if editing existing content
+    const contentIdElem = document.getElementById('contentIdHolder');
+    const contentId = contentIdElem ? contentIdElem.value : null;
+
+    if (componentId) {
+      loadComponentForm(componentId, contentId);
+    } else {
+      dynamicFormFields.classList.add('d-none');
+      formFieldsContainer.innerHTML = '';
+      submitBtn.disabled = true;
+    }
+  });
+
+  // Remove group button click handler
+  document.addEventListener('click', function (e) {
+    const cancelBtn = e.target.closest('.remove-group-btn');
+    if (cancelBtn) {
+      const groupWrapper = cancelBtn.closest('.group-wrapper');
+      const allGroups = document.querySelectorAll('.group-wrapper');
+      if (!groupWrapper) return;
+
+      if (allGroups.length > 1) {
+        groupWrapper.remove();
+      } else {
+        alert("At least one group item must remain.");
+      }
+    }
+  });
+
+  // Form submit handler
+  submitBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+
+    const componentId = componentSelect.value;
+    if (!componentId) {
+      alert('Please select a component.');
+      return;
+    }
+
+    const menuId = "{{ menu.id }}";
+    const contentIdElem = document.getElementById('contentIdHolder');
+    const contentId = contentIdElem ? contentIdElem.value : null;
+
+    // Build URL with content_id param if available
+    let url = `/content/update_content_data/${contentId}/`;
+
+    const formData = new FormData(addContentForm);
+
+    fetch(url, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      credentials: 'same-origin'
+    })
+      .then(response => {
+        if (response.redirected) {
+          window.location.href = response.url;
+          return;
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data && data.success) {
+          alert("Content saved successfully!");
+          window.location.href = `{% url 'content_data_list' menu.id %}`;
+        } else if (data && data.error) {
+          alert(data.error);
+        }
+      })
+      .catch(err => {
+        console.error("Form submit error:", err);
+        alert("Something went wrong. Check the console.");
+      });
+  });
+
+  // If page is editing existing content, trigger initial load
+  const initialComponentId = componentSelect.value;
+  if (initialComponentId) {
+    const contentIdElem = document.getElementById('contentIdHolder');
+    const contentId = contentIdElem ? contentIdElem.value : null;
+    loadComponentForm(initialComponentId, contentId);
+  }
+});
+</script>
+
+
+{% endblock %}

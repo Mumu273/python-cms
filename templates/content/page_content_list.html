@@ -111,15 +111,13 @@
             </td>
             <td class="text-center py-3">
               <div class="action-buttons">
-                <button
-                  type="button"
+                <a
+                  href="{% url 'update_content_data' content.id %}"
                   class="btn btn-sm btn-outline-primary border-0"
-                  data-bs-toggle="modal"
-                  data-bs-target="#updateContentModalLabel{{ content.id }}"
                   title="Edit"
                 >
                   <i class="fas fa-edit"></i>
-                </button>
+                </a>
                 <button class="btn btn-sm btn-outline-danger border-0"
                         data-bs-toggle="modal"
                         data-bs-target="#deleteContentModal{{ content.id }}"
