@@ -224,7 +224,6 @@ def get_component_form(request, component_id):
         form_single = form_group = None
         form_html = ""
 
-        # Generate forms if properties exist
         if component.component_property_single:
             DynamicFormSingle = generate_dynamic_form(component_property=component.component_property_single)
             form_single = DynamicFormSingle()
@@ -233,7 +232,7 @@ def get_component_form(request, component_id):
             DynamicFormGroup = generate_dynamic_form(component_property=component.component_property_group)
             form_group = DynamicFormGroup()
 
-        # ----- SINGLE CONTENT SECTION -----
+        # SINGLE CONTENT
         if form_single:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
@@ -245,53 +244,38 @@ def get_component_form(request, component_id):
                 form_html += '</div>'
             form_html += '</div>'
 
-        # ----- GROUP CONTENT SECTION -----
+        # GROUP CONTENT
         if form_group:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
-
-            # Start of dynamic section
             form_html += '<div id="groupContentSection">'
-
-            # One .group-wrapper block to duplicate (matching JavaScript expectations)
             form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
             for field_name, field in form_group.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
-                # Adjust name to use array notation for multiple sets
                 array_field_name = f"group__{field_name}"
                 form_html += f'<div class="mb-3">'
                 form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
                 form_html += field.widget.render(array_field_name, None)
                 form_html += '</div>'
-
-            # Add remove button for group items
             form_html += '<button type="button" class="btn btn-sm btn-danger remove-group-btn mt-2">'
-            form_html += '<i class="fas fa-trash me-1"></i>Remove Group'
-            form_html += '</button>'
-
-            form_html += '</div>'  # End .group-wrapper
-
-            form_html += '</div>'  # End #groupContentSection
-
-            # Add Group Content Button with custom styling
+            form_html += '<i class="fas fa-trash me-1"></i>Remove Group</button>'
+            form_html += '</div></div>'
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
+            form_html += '</div>'
 
-            form_html += '</div>'  # End outer group-content container
-
-        # Return success JSON
         return JsonResponse({
             'success': True,
             'html': form_html,
             'component_name': component.component_name,
             'fields_count': (
-                                len(form_single.fields) if form_single else 0
-                            ) + (
-                                len(form_group.fields) if form_group else 0
-                            )
+                len(form_single.fields) if form_single else 0
+            ) + (
+                len(form_group.fields) if form_group else 0
+            )
         })
 
     except Exception as e:
@@ -299,6 +283,7 @@ def get_component_form(request, component_id):
             'success': False,
             'error': f"Error fetching component form: {str(e)}"
         })
+
 
 @login_required
 def delete_content(request, content_id):

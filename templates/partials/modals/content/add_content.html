@@ -23,6 +23,14 @@
     padding: 15px;
     margin-bottom: 15px;
   }
+  .file-preview {
+    border: 1px solid #ddd;
+    padding: 4px;
+    border-radius: 4px;
+    background: #f9f9f9;
+    max-width: 200px;
+    margin-top: 10px;
+  }
 </style>
 
 <div class="container-fluid add-content-container">
@@ -33,7 +41,6 @@
   <form id="addContentForm" method="POST" enctype="multipart/form-data">
     {% csrf_token %}
 
-    <!-- Menu Info -->
     <div class="mb-4">
       <label class="form-label fw-semibold">
         <i class="fas fa-folder me-1"></i>Target Menu
@@ -46,7 +53,6 @@
       </div>
     </div>
 
-    <!-- Component Selection -->
     <div class="mb-4">
       <label for="componentSelect" class="form-label fw-semibold">
         <i class="fas fa-puzzle-piece me-1"></i>Select Component
@@ -67,7 +73,6 @@
       </div>
     </div>
 
-    <!-- Dynamic Fields -->
     <div id="dynamicFormFields" class="d-none">
       <hr class="my-4">
       <h6 class="fw-semibold mb-3">
@@ -95,6 +100,37 @@ document.addEventListener('DOMContentLoaded', function () {
   const submitBtn = document.getElementById('contentSubmitBtn');
   const addContentForm = document.getElementById('addContentForm');
 
+  function attachFilePreview(input) {
+    input.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      let preview = this.nextElementSibling;
+      if (preview && preview.classList.contains('file-preview')) {
+        preview.remove();
+      }
+
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.classList.add('file-preview');
+          img.style.maxWidth = '200px';
+          img.style.marginTop = '10px';
+          this.insertAdjacentElement('afterend', img);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = `Selected file: ${file.name}`;
+        span.classList.add('file-preview');
+        span.style.marginTop = '10px';
+        this.insertAdjacentElement('afterend', span);
+      }
+    });
+  }
+
   componentSelect.addEventListener('change', function () {
     const componentId = this.value;
 
@@ -110,6 +146,10 @@ document.addEventListener('DOMContentLoaded', function () {
             formFieldsContainer.innerHTML = data.html;
             submitBtn.disabled = false;
 
+            formFieldsContainer.querySelectorAll('input[type="file"]').forEach(input => {
+              attachFilePreview(input);
+            });
+
             const groupContentSection = document.getElementById("groupContentSection");
             const addGroupBtn = document.getElementById("addGroupContentBtn");
 
@@ -123,10 +163,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 inputs.forEach(input => {
                   if (input.type === 'file') {
                     input.value = null;
+                    const next = input.nextElementSibling;
+                    if (next && next.classList.contains('file-preview')) {
+                      next.remove();
+                    }
+                    attachFilePreview(input);
                   } else {
                     input.value = "";
                   }
                 });
+
                 groupContentSection.appendChild(newGroupWrapper);
               });
             }
@@ -177,14 +223,14 @@ document.addEventListener('DOMContentLoaded', function () {
       body: formData,
       headers: {
         'X-Requested-With': 'XMLHttpRequest'
-      }
+      },
+      credentials: 'same-origin'
     })
     .then(response => {
       if (response.redirected) {
         window.location.href = response.url;
         return;
       }
-
       return response.json();
     })
     .then(data => {
