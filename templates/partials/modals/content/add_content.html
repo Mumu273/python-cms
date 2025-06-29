@@ -1,72 +1,90 @@
-<!-- Add Content Modal -->
-<div class="modal fade" id="addContentModal" tabindex="-1" aria-labelledby="addContentModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="addContentModalLabel">
-          <i class="fas fa-plus-circle me-2"></i>Add New Content
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
+{% extends 'layouts/dashboard_base.html' %}
+{% block title %}Add New Content{% endblock %}
 
-      <div class="modal-body">
-        <form id="addContentForm" method="POST" enctype="multipart/form-data">
-          {% csrf_token %}
+{% block content %}
+<style>
+  .add-content-container {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 30px;
+  }
+  .form-select:focus {
+    border-color: #ff5722;
+    box-shadow: 0 0 0 0.2rem rgba(255, 87, 34, 0.25);
+  }
+  #formFieldsContainer {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .group-wrapper {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+</style>
 
-          <!-- Menu Info -->
-          <div class="mb-4">
-            <label class="form-label fw-semibold">
-              <i class="fas fa-folder me-1"></i>Target Menu
-            </label>
-            <div class="form-control bg-light" readonly>
-              <strong>{{ menu.menu_title }}</strong>
-              {% if menu.description %}
-                <small class="text-muted d-block">{{ menu.description }}</small>
-              {% endif %}
-            </div>
-          </div>
+<div class="container-fluid add-content-container">
+  <h4 class="fw-bold mb-4">
+    <i class="fas fa-plus-circle me-2 text-danger"></i>Add New Content
+  </h4>
 
-          <!-- Component Selection -->
-          <div class="mb-4">
-            <label for="componentSelect" class="form-label fw-semibold">
-              <i class="fas fa-puzzle-piece me-1"></i>Select Component
-            </label>
-            <select class="form-select" id="componentSelect" name="component_id" required>
-              <option value="">Choose a component...</option>
-              {% for component in components %}
-                <option value="{{ component.id }}">
-                  {{ component.component_name }}
-                  {% if component.description %}
-                    - {{ component.description|truncatechars:50 }}
-                  {% endif %}
-                </option>
-              {% endfor %}
-            </select>
-            <div class="form-text">
-              <i class="fas fa-info-circle me-1"></i>Select the component type for this content item</div>
-          </div>
+  <form id="addContentForm" method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
 
-          <!-- Dynamic Fields -->
-          <div id="dynamicFormFields" class="d-none">
-            <hr class="my-4">
-            <h6 class="fw-semibold mb-3">
-              <i class="fas fa-edit me-1"></i>Component Details
-            </h6>
-            <div id="formFieldsContainer"></div>
-          </div>
-        </form>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-          <i class="fas fa-times me-1"></i>Cancel
-        </button>
-        <button type="submit" class="btn" id="contentSubmitBtn" style="background-color: #ff5722; color: white" disabled>
-          <i class="fas fa-save me-1"></i>Add Content
-        </button>
+    <!-- Menu Info -->
+    <div class="mb-4">
+      <label class="form-label fw-semibold">
+        <i class="fas fa-folder me-1"></i>Target Menu
+      </label>
+      <div class="form-control bg-light" readonly>
+        <strong>{{ menu.menu_title }}</strong>
+        {% if menu.description %}
+          <small class="text-muted d-block">{{ menu.description }}</small>
+        {% endif %}
       </div>
     </div>
-  </div>
+
+    <!-- Component Selection -->
+    <div class="mb-4">
+      <label for="componentSelect" class="form-label fw-semibold">
+        <i class="fas fa-puzzle-piece me-1"></i>Select Component
+      </label>
+      <select class="form-select" id="componentSelect" name="component_id" required>
+        <option value="">Choose a component...</option>
+        {% for component in components %}
+          <option value="{{ component.id }}">
+            {{ component.component_name }}
+            {% if component.description %}
+              - {{ component.description|truncatechars:50 }}
+            {% endif %}
+          </option>
+        {% endfor %}
+      </select>
+      <div class="form-text">
+        <i class="fas fa-info-circle me-1"></i>Select the component type for this content item
+      </div>
+    </div>
+
+    <!-- Dynamic Fields -->
+    <div id="dynamicFormFields" class="d-none">
+      <hr class="my-4">
+      <h6 class="fw-semibold mb-3">
+        <i class="fas fa-edit me-1"></i>Component Details
+      </h6>
+      <div id="formFieldsContainer"></div>
+    </div>
+
+    <div class="mt-4 d-flex justify-content-between">
+      <a href="{% url 'content_data_list' menu.id %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Back to List
+      </a>
+      <button type="submit" class="btn" id="contentSubmitBtn" style="background-color: #ff5722; color: white" disabled>
+        <i class="fas fa-save me-1"></i>Save Content
+      </button>
+    </div>
+  </form>
 </div>
 
 <script>
@@ -154,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const menuId = "{{ menu.id }}";
     const formData = new FormData(addContentForm);
 
-    fetch(`/content/add_content_data/${menuId}/${componentId}/`, {
+    fetch(`/content/add_content_data/${menuId}/?component_id=${componentId}`, {
       method: 'POST',
       body: formData,
       headers: {
@@ -167,26 +185,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
 
-      const contentType = response.headers.get("content-type") || "";
-      if (contentType.includes("text/html")) {
-        return response.text().then(html => {
-          console.warn("Unexpected HTML response received instead of JSON.");
-          console.log("Response HTML:", html);
-          alert("Server returned HTML instead of JSON. You were probably redirected.");
-        });
-      }
-
       return response.json();
     })
     .then(data => {
       if (data && data.success) {
         alert("Content added successfully!");
-        const modalEl = bootstrap.Modal.getInstance(document.getElementById('addContentModal'));
-        if (modalEl) modalEl.hide();
-        addContentForm.reset();
-        componentSelect.value = "";
-        dynamicFormFields.classList.add('d-none');
-        submitBtn.disabled = true;
+        window.location.href = `{% url 'content_data_list' menu.id %}`;
       } else if (data && data.error) {
         alert(data.error);
       }
@@ -196,12 +200,6 @@ document.addEventListener('DOMContentLoaded', function () {
       alert("Something went wrong. Check the console.");
     });
   });
-
-  document.getElementById('addContentModal').addEventListener('hidden.bs.modal', function () {
-    componentSelect.value = '';
-    dynamicFormFields.classList.add('d-none');
-    formFieldsContainer.innerHTML = '';
-    submitBtn.disabled = true;
-  });
 });
 </script>
+{% endblock %}

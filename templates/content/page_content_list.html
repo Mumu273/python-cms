@@ -78,9 +78,9 @@
     <p class="text-muted mb-0">Manage content items for this menu section</p>
   </div>
 
-  <button class="btn" style="background-color: #ff5722; color: white" data-bs-toggle="modal" data-bs-target="#addContentModal">
+  <a href="{% url 'add_content_data' menu.id %}" class="btn" style="background-color: #ff5722; color: white">
     <i class="fas fa-plus-circle me-1"></i> Add Content
-  </button>
+  </a>
 </div>
 
 <!-- Content Table -->
@@ -151,8 +151,7 @@
   {% endif %}
 </div>
 
-<!-- Include the Add Content Modal -->
-{% include 'partials/modals/content/add_content.html' %}
+
 
 {% else %}
 <!-- Menu not found message -->
