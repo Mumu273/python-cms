@@ -154,7 +154,7 @@ def update_content_data(request, content_id):
         group_list = []
         valid_group = True
 
-        for key in request.POST:
+        for key, value in request.POST.items():
             if key.startswith("group__"):
                 values = request.POST.getlist(key)
                 post_group[key.replace("group__", "")] = values
@@ -193,7 +193,14 @@ def update_content_data(request, content_id):
 
             if form_single:
                 for key, value in form_single.cleaned_data.items():
-                    content_data_single[key] = get_content_value(request, value)
+                    if isinstance(form_single.fields[key], forms.FileField):
+                        if not value:
+                            # User didn't upload a new file, keep old file from existing content
+                            content_data_single[key] = content.data_single.get(key)
+                        else:
+                            content_data_single[key] = get_content_value(request, value)
+                    else:
+                        content_data_single[key] = get_content_value(request, value)
 
             if form_group:
                 for item in form_group.cleaned_data:
@@ -234,6 +241,7 @@ def update_content_data(request, content_id):
             'components': components,
             'component': component,
             'menu': menu,
+            'content': content
         })
     return render(request, 'content/update_content.html',
                   {'menu': menu, 'components': components})
@@ -325,60 +333,90 @@ def get_component_form(request, component_id):
             'error': f"Error fetching component form: {str(e)}"
         })
 
-
 @login_required
-def get_component_form_update(request, content_id):
-    """AJAX endpoint to return form fields for a selected component (single + group sections)"""
+def get_component_form_update(request, component_id, content_id):
+    """
+    AJAX endpoint to return pre-filled form fields for updating content.
+    """
     try:
-        content = ContentData.objects.get(id=content_id)
+        component = get_object_or_404(ComponentMapping, id=component_id)
+        content = get_object_or_404(ContentData, id=content_id, component=component)
 
+        form_single = form_group = None
         form_html = ""
-        form_single = None
-        group_forms = []
 
-        if content.component.component_property_single:
-            DynamicFormSingle = generate_dynamic_form(component_property=content.component.component_property_single)
+        # Build and fill SINGLE form
+        if component.component_property_single:
+            DynamicFormSingle = generate_dynamic_form(component.component_property_single)
             form_single = DynamicFormSingle(initial=content.data_single)
 
-        if content.component.component_property_group:
-            DynamicFormGroup = generate_dynamic_form(component_property=content.component.component_property_group)
-            if isinstance(content.data_group, list):
-                for item in content.data_group:
-                    group_forms.append(DynamicFormGroup(initial=item))
-            elif isinstance(content.data_group, dict):
-                group_forms.append(DynamicFormGroup(initial=content.data_group))
-
-        # === SINGLE CONTENT ===
         if form_single:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
-                form_html += f'<div class="mb-3">'
-                form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
-                form_html += field.widget.render(field_name, form_single.initial.get(field_name))
-                form_html += '</div>'
+                value = content.data_single.get(field_name)
+                rendered = field.widget.render(name=field_name, value=None)
+
+                file_preview_html = ""
+                if isinstance(field, (forms.FileField, forms.ImageField)) and value:
+                    file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+                    if file_url:
+                        if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
+                            file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                        else:
+                            file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+
+                form_html += f'''
+                    <div class="mb-3">
+                        <label class="form-label" for="{field_name}">{field.label}</label>
+                        {rendered}
+                        {file_preview_html}
+                    </div>
+                '''
             form_html += '</div>'
 
-        # === GROUP CONTENT ===
-        if group_forms:
+        # Build and fill GROUP form
+        if component.component_property_group:
+            DynamicFormGroup = generate_dynamic_form(component.component_property_group)
+            form_group = DynamicFormGroup()
+
+        if form_group:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
-            for form in group_forms:
+            data_group = content.data_group or []
+
+            for group_instance in data_group:
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
-                for field_name, field in form.fields.items():
+                for field_name, field in form_group.fields.items():
                     field.widget.attrs.update({'class': 'form-control'})
                     array_field_name = f"group__{field_name}"
-                    form_html += f'<div class="mb-3">'
-                    form_html += f'<label for="{array_field_name}" class="form-label">{field.label}</label>'
-                    form_html += field.widget.render(array_field_name, form.initial.get(field_name))
-                    form_html += '</div>'
-                form_html += '</div>'
+                    value = group_instance.get(field_name)
 
-            form_html += '</div>'  # End groupContentSection
+                    rendered = field.widget.render(name=array_field_name, value=None)
 
+                    file_preview_html = ""
+                    if isinstance(field, (forms.FileField, forms.ImageField)) and value:
+                        file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+                        if file_url:
+                            if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
+                                file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                            else:
+                                file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+
+                    form_html += f'''
+                        <div class="mb-3">
+                            <label class="form-label" for="{field_name}">{field.label}</label>
+                            {rendered}
+                            {file_preview_html}
+                        </div>
+                    '''
+                form_html += '</div>'  # group-wrapper
+            form_html += '</div>'  # groupContentSection
+
+            # Add "Add Group" button
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
@@ -389,11 +427,11 @@ def get_component_form_update(request, content_id):
         return JsonResponse({
             'success': True,
             'html': form_html,
-            'component_name': content.component.component_name,
+            'component_name': component.component_name,
             'fields_count': (
                 len(form_single.fields) if form_single else 0
             ) + (
-                len(group_forms[0].fields) if group_forms else 0
+                len(form_group.fields) if form_group else 0
             )
         })
 
@@ -402,6 +440,7 @@ def get_component_form_update(request, content_id):
             'success': False,
             'error': f"Error fetching component form: {str(e)}"
         })
+
 
 
 @login_required
