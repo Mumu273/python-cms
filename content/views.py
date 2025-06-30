@@ -85,9 +85,10 @@ def add_content_data(request, menu_id):
 
             if form_group:
                 for item in form_group.cleaned_data:
+                    unique_key = uuid.uuid4()
                     content_data_group = {}
                     for key, value in item.items():
-                        content_data_group[key] = get_content_value(request, value)
+                        content_data_group[key] = f"{unique_key}@{get_content_value(request, value)}"
                     content_data_group_list.append(content_data_group)
             try:
                 content, created = ContentData.objects.update_or_create(
