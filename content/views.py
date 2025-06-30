@@ -356,7 +356,8 @@ def get_component_form_update(request, component_id, content_id):
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
                 value = content.data_single.get(field_name)
-                rendered = field.widget.render(name=field_name, value=None)
+
+                rendered = field.widget.render(name=field_name, value=value)
 
                 file_preview_html = ""
                 if isinstance(field, (forms.FileField, forms.ImageField)) and value:
@@ -395,7 +396,7 @@ def get_component_form_update(request, component_id, content_id):
                     array_field_name = f"group__{field_name}"
                     value = group_instance.get(field_name)
 
-                    rendered = field.widget.render(name=array_field_name, value=None)
+                    rendered = field.widget.render(name=array_field_name, value=value)
 
                     file_preview_html = ""
                     if isinstance(field, (forms.FileField, forms.ImageField)) and value:
@@ -408,21 +409,21 @@ def get_component_form_update(request, component_id, content_id):
 
                     form_html += f'''
                         <div class="mb-3">
-                            <label class="form-label" for="{field_name}">{field.label}</label>
+                            <label class="form-label" for="{array_field_name}">{field.label}</label>
                             {rendered}
                             {file_preview_html}
                         </div>
                     '''
-                form_html += '</div>'  # group-wrapper
-            form_html += '</div>'  # groupContentSection
+                form_html += '</div>'  # end of group-wrapper
 
-            # Add "Add Group" button
+            form_html += '</div>'  # end of groupContentSection
+
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
-            form_html += '</div>'
+            form_html += '</div>'  # end of group-content section
 
         return JsonResponse({
             'success': True,
