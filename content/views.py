@@ -340,7 +340,6 @@ def get_component_form(request, component_id):
         })
 
 @login_required
-@login_required
 def get_component_form_update(request, component_id, content_id):
     """
     AJAX endpoint to return pre-filled form fields for updating content.
@@ -408,7 +407,11 @@ def get_component_form_update(request, component_id, content_id):
                     array_field_name = f"group__{field_name}"
                     value = group_instance.get(field_name)
 
-                    # Clear dummy file values for group content file fields
+                    # Treat 'none' string as empty for all fields
+                    if isinstance(value, str) and value.lower() == 'none':
+                        value = None
+
+                    # For file/image fields, clear dummy filenames starting with 'none'
                     if isinstance(field, (forms.FileField, forms.ImageField)):
                         if isinstance(value, str) and value.lower().startswith('none'):
                             value = None
@@ -458,6 +461,7 @@ def get_component_form_update(request, component_id, content_id):
             'success': False,
             'error': str(e)
         })
+
 
 
 
