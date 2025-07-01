@@ -340,6 +340,7 @@ def get_component_form(request, component_id):
         })
 
 @login_required
+@login_required
 def get_component_form_update(request, component_id, content_id):
     """
     AJAX endpoint to return pre-filled form fields for updating content.
@@ -362,6 +363,11 @@ def get_component_form_update(request, component_id, content_id):
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
                 value = content.data_single.get(field_name)
+
+                # Clear dummy file values for single content file fields
+                if isinstance(field, (forms.FileField, forms.ImageField)):
+                    if isinstance(value, str) and value.lower().startswith('none'):
+                        value = None
 
                 rendered = field.widget.render(name=field_name, value=value)
 
@@ -401,6 +407,11 @@ def get_component_form_update(request, component_id, content_id):
                     field.widget.attrs.update({'class': 'form-control'})
                     array_field_name = f"group__{field_name}"
                     value = group_instance.get(field_name)
+
+                    # Clear dummy file values for group content file fields
+                    if isinstance(field, (forms.FileField, forms.ImageField)):
+                        if isinstance(value, str) and value.lower().startswith('none'):
+                            value = None
 
                     rendered = field.widget.render(name=array_field_name, value=value)
 
@@ -445,8 +456,9 @@ def get_component_form_update(request, component_id, content_id):
     except Exception as e:
         return JsonResponse({
             'success': False,
-            'error': f"Error fetching component form: {str(e)}"
+            'error': str(e)
         })
+
 
 
 
