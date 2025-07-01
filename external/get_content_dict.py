@@ -7,7 +7,6 @@ from core import settings
 
 
 def get_content_value(request, value):
-    target_dict = {}
     if isinstance(value, InMemoryUploadedFile):
         file_obj = value
         if not file_obj.name.startswith("none"):
