@@ -132,8 +132,6 @@ def add_content_data(request, menu_id):
         'component': component,
         'menu': menu,
     })
-    # return render(request, 'content/add_content.html',
-    #               {'menu': menu, 'components': component})
 
 
 @login_required
