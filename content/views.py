@@ -4,6 +4,7 @@ import uuid
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
+from django.utils.datastructures import MultiValueDict
 
 from core import settings
 from menu.models import Menu
@@ -32,6 +33,7 @@ def add_content_data(request, menu_id):
         files_group = {}
         group_list = []
         valid_group = True
+        none_removed_files_group_dict = {}
         component_id = request.GET.get("component_id") or request.POST.get("component_id")
         component = components.filter(id=component_id).first()
 
@@ -52,7 +54,9 @@ def add_content_data(request, menu_id):
         for key in request.FILES:
             if key.startswith("group__"):
                 files = request.FILES.getlist(key)
+                none_removed_files = [file for file in files if not file.name.startswith("none")]
                 files_group[key.replace("group__", "")] = files
+                none_removed_files_group_dict[key.replace("group__", "")] = none_removed_files
             else:
                 files_single[key] = request.FILES[key]
 
@@ -68,7 +72,11 @@ def add_content_data(request, menu_id):
                         **{k: v[i] for k, v in post_group.items()},
                         **{k: v[i] for k, v in files_group.items()}
                     }
-                    form_group = DynamicFormClassGroup(request.POST, data)
+                    files_group_multi = MultiValueDict()
+                    for key, files in none_removed_files_group_dict.items():
+                        for file in files:
+                            files_group_multi.appendlist(key, file)
+                    form_group = DynamicFormClassGroup(request.POST, files_group_multi)
                     valid_group = form_group.is_valid()
                     if valid_group:
                         group_list.append(data)

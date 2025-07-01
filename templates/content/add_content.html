@@ -217,28 +217,6 @@ document.addEventListener('DOMContentLoaded', function () {
               });
             }
 
-            const singleFields = formFieldsContainer.querySelectorAll('#formFieldsContainer > div.mb-4.p-3.border.rounded:first-child input, select, textarea');
-            if (singleFields.length) {
-              const clearBtn = document.createElement('button');
-              clearBtn.type = 'button';
-              clearBtn.className = 'btn btn-warning btn-sm';
-              clearBtn.textContent = 'Clear';
-              clearBtn.onclick = () => {
-                singleFields.forEach(input => {
-                  if (input.type === 'file') {
-                    input.value = null;
-                    const preview = input.nextElementSibling;
-                    if (preview && preview.classList.contains('file-preview')) {
-                      preview.remove();
-                    }
-                  } else {
-                    input.value = '';
-                  }
-                });
-              };
-              formFieldsContainer.querySelector('#formFieldsContainer > div.mb-4.p-3.border.rounded:first-child').appendChild(clearBtn);
-            }
-
             formFieldsContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
               if (wrapper.querySelector('.group-btns')) return;
 
@@ -307,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function () {
   submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
 
-    // Inject 'none' into empty group fields
+    // Inject "none" into empty text inputs
     document.querySelectorAll('.group-wrapper').forEach(wrapper => {
       const inputs = wrapper.querySelectorAll('input, select, textarea');
       inputs.forEach(input => {
@@ -319,6 +297,21 @@ document.addEventListener('DOMContentLoaded', function () {
           input.offsetParent !== null
         ) {
           input.value = 'none';
+        }
+      });
+
+      // Inject dummy file if file input is empty
+      const fileInputs = wrapper.querySelectorAll('input[type="file"]');
+      fileInputs.forEach(input => {
+        if (input.files.length === 0) {
+          const dummyName = input.accept.includes('image') ? 'none.png' : 'none.txt';
+          const mimeType = input.accept.includes('image') ? 'image/png' : 'text/plain';
+          const blob = new Blob(['dummy content'], { type: mimeType });
+          const file = new File([blob], dummyName, { type: mimeType });
+
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          input.files = dt.files;
         }
       });
     });
