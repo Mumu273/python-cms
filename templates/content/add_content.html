@@ -166,7 +166,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const newGroupWrapper = lastGroupWrapper.cloneNode(true);
 
-                // REMOVE existing button groups from the clone to avoid duplicates!
                 const existingButtons = newGroupWrapper.querySelectorAll('.group-btns');
                 existingButtons.forEach(btnGroup => btnGroup.remove());
 
@@ -184,7 +183,6 @@ document.addEventListener('DOMContentLoaded', function () {
                   }
                 });
 
-                // Add fresh buttons for this new group-wrapper
                 const groupBtns = document.createElement('div');
                 groupBtns.className = 'group-btns';
 
@@ -219,7 +217,6 @@ document.addEventListener('DOMContentLoaded', function () {
               });
             }
 
-            // Add single data clear button
             const singleFields = formFieldsContainer.querySelectorAll('#formFieldsContainer > div.mb-4.p-3.border.rounded:first-child input, select, textarea');
             if (singleFields.length) {
               const clearBtn = document.createElement('button');
@@ -242,9 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
               formFieldsContainer.querySelector('#formFieldsContainer > div.mb-4.p-3.border.rounded:first-child').appendChild(clearBtn);
             }
 
-            // Add clear & remove buttons to existing group wrappers
             formFieldsContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
-              // Prevent duplicate button sets
               if (wrapper.querySelector('.group-btns')) return;
 
               const inputs = wrapper.querySelectorAll('input, select, textarea');
@@ -311,6 +306,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
   submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
+
+    // Inject 'none' into empty group fields
+    document.querySelectorAll('.group-wrapper').forEach(wrapper => {
+      const inputs = wrapper.querySelectorAll('input, select, textarea');
+      inputs.forEach(input => {
+        if (
+          input.type !== 'file' &&
+          input.name &&
+          !input.value &&
+          !input.disabled &&
+          input.offsetParent !== null
+        ) {
+          input.value = 'none';
+        }
+      });
+    });
 
     const componentId = componentSelect.value;
     if (!componentId) {
