@@ -158,9 +158,10 @@ def update_content_data(request, content_id):
         files_single = {}
         files_group = {}
         group_list = []
+        none_removed_files_group_dict = {}
         valid_group = True
 
-        for key, value in request.POST.items():
+        for key in request.POST:
             if key.startswith("group__"):
                 values = request.POST.getlist(key)
                 post_group[key.replace("group__", "")] = values
@@ -170,7 +171,9 @@ def update_content_data(request, content_id):
         for key in request.FILES:
             if key.startswith("group__"):
                 files = request.FILES.getlist(key)
+                none_removed_files = [file for file in files if not file.name.startswith("none")]
                 files_group[key.replace("group__", "")] = files
+                none_removed_files_group_dict[key.replace("group__", "")] = none_removed_files
             else:
                 files_single[key] = request.FILES[key]
 
@@ -186,7 +189,11 @@ def update_content_data(request, content_id):
                         **{k: v[i] for k, v in post_group.items()},
                         **{k: v[i] for k, v in files_group.items()}
                     }
-                    form_group = DynamicFormClassGroup(request.POST, data)
+                    files_group_multi = MultiValueDict()
+                    for key, files in none_removed_files_group_dict.items():
+                        for file in files:
+                            files_group_multi.appendlist(key, file)
+                    form_group = DynamicFormClassGroup(request.POST, files_group_multi)
                     valid_group = form_group.is_valid()
                     if valid_group:
                         group_list.append(data)
