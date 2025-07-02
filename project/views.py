@@ -141,3 +141,16 @@ def delete_project(request, project_id):
         messages.success(request, "Project successfully deleted!")
         return redirect("project_list")
     return render(request, 'projects/delete_project.html', {"project": project})
+
+def download_keys(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+
+    # Prepare file content
+    file_content = f"API Key: {project.api_key}\nSecret Key: {project.secret_key}"
+    filename = f"{project.full_name.lower().replace(' ', '_')}_credentials.txt"
+
+    # Create response
+    response = HttpResponse(file_content, content_type='text/plain')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+    return response

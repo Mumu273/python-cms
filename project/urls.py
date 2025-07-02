@@ -13,7 +13,9 @@ urlpatterns = [
     path('project_list/', views.project_list_view, name='project_list'),
     path('add_project/', views.add_project, name='add_project'),
     path('update_project/<project_id>/', views.update_project, name='update_project'),
-    path('delete_project/<uuid:project_id>/', views.delete_project, name='delete_project')
+    path('delete_project/<uuid:project_id>/', views.delete_project, name='delete_project'),
+
+    path('download_keys/<uuid:project_id>/', views.download_keys, name='download_keys')
 ]
 
 
