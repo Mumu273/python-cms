@@ -107,9 +107,12 @@ document.addEventListener('DOMContentLoaded', function () {
       const file = this.files[0];
       if (!file) return;
 
-      const preview = this.nextElementSibling;
-      if (preview && preview.classList.contains('file-preview')) {
-        preview.remove();
+      // Remove old preview(s)
+      let nextElem = this.nextElementSibling;
+      while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
+        const toRemove = nextElem;
+        nextElem = nextElem.nextElementSibling;
+        toRemove.remove();
       }
 
       if (file.type.startsWith('image/')) {
@@ -142,13 +145,24 @@ document.addEventListener('DOMContentLoaded', function () {
     clearBtn.onclick = (e) => {
       const localWrapper = e.target.closest('.group-wrapper');
       const inputs = localWrapper.querySelectorAll('input, textarea, select');
+
       inputs.forEach(input => {
         if (input.type === 'file') {
-          input.value = null;
-          const preview = input.nextElementSibling;
-          if (preview && preview.classList.contains('file-preview')) {
-            preview.remove();
+          // Remove all previews related to this input
+          let nextElem = input.nextElementSibling;
+          while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
+            const toRemove = nextElem;
+            nextElem = nextElem.nextElementSibling;
+            toRemove.remove();
           }
+
+          // Replace file input with a fresh clone to truly clear it
+          const newInput = input.cloneNode(true);
+          input.parentNode.replaceChild(newInput, input);
+
+          // Reattach file preview listener on new input
+          attachFilePreview(newInput);
+
         } else {
           input.value = '';
         }
@@ -233,8 +247,13 @@ document.addEventListener('DOMContentLoaded', function () {
           dataTransfer.items.add(file);
           input.files = dataTransfer.files;
 
-          const preview = input.nextElementSibling;
-          if (preview && preview.classList.contains('file-preview')) preview.remove();
+          // Remove old previews before adding new one
+          let nextElem = input.nextElementSibling;
+          while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
+            const toRemove = nextElem;
+            nextElem = nextElem.nextElementSibling;
+            toRemove.remove();
+          }
 
           if (ext === 'png') {
             const img = document.createElement('img');
@@ -315,8 +334,8 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   });
 });
-
 </script>
+
 
 
 {% endblock %}
