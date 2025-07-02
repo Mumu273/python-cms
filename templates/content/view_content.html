@@ -1,0 +1,247 @@
+{% extends 'layouts/dashboard_base.html' %}
+{% block title %}View Content{% endblock %}
+
+{% block content %}
+<style>
+  .add-content-container {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    padding: 30px;
+  }
+  .form-select:focus {
+    border-color: #ff5722;
+    box-shadow: 0 0 0 0.2rem rgba(255, 87, 34, 0.25);
+  }
+  #formFieldsContainer {
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .group-wrapper {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 15px;
+    position: relative;
+  }
+  .file-preview {
+    border: 1px solid #ddd;
+    padding: 4px;
+    border-radius: 4px;
+    background: #f9f9f9;
+    max-width: 200px;
+    margin-top: 10px;
+  }
+  .group-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+</style>
+
+<div class="container-fluid add-content-container">
+  <h4 class="fw-bold mb-4">
+    <i class="fas fa-file-alt me-2 text-secondary"></i>{{ component.component_name }} Content(s)
+  </h4>
+
+  <form id="updateContentForm" method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold">
+        <i class="fas fa-folder me-1"></i>Target Menu
+      </label>
+      <div class="form-control bg-light" readonly>
+        <strong>{{ menu.menu_title }}</strong>
+        {% if menu.description %}
+          <small class="text-muted d-block">{{ menu.description }}</small>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold">
+        <i class="fas fa-puzzle-piece me-1"></i>Component
+      </label>
+      <div class="form-control bg-light">
+        {{ component.component_name }}
+        {% if component.description %}
+          - <small class="text-muted">{{ component.description }}</small>
+        {% endif %}
+      </div>
+    </div>
+
+    <div id="dynamicFormFields" class="d-none">
+      <hr class="my-4">
+      <h6 class="fw-semibold mb-3">
+        <i class="fas fa-edit me-1"></i>Component Details
+      </h6>
+      <div id="formFieldsContainer"></div>
+    </div>
+
+    <div class="mt-4 d-flex justify-content-between">
+      <a href="{% url 'content_data_list' menu.id %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i>Back to List
+      </a>
+    </div>
+  </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const formContainer = document.getElementById('formFieldsContainer');
+  const dynamicFormFields = document.getElementById('dynamicFormFields');
+  const contentId = "{{ content.id|default:'' }}";
+  const componentId = "{{ component.id }}";
+  const menuId = "{{ menu.id }}";
+  const submitBtn = document.getElementById('updateSubmitBtn');
+  const form = document.getElementById('updateContentForm');
+
+  function attachFilePreview(input) {
+    input.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      const preview = this.nextElementSibling;
+      if (preview && preview.classList.contains('file-preview')) {
+        preview.remove();
+      }
+
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          img.classList.add('file-preview');
+          this.insertAdjacentElement('afterend', img);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = `Selected file: ${file.name}`;
+        span.classList.add('file-preview');
+        this.insertAdjacentElement('afterend', span);
+      }
+    });
+  }
+
+  function createGroupButtons(wrapper) {
+    const groupBtns = document.createElement('div');
+    groupBtns.className = 'group-btns';
+    // No add/remove/clear buttons as requested
+    return groupBtns;
+  }
+
+  function setupGroupControls() {
+    formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
+      if (!wrapper.querySelector('.group-btns')) {
+        const groupBtns = createGroupButtons(wrapper);
+        wrapper.appendChild(groupBtns);
+      }
+    });
+  }
+
+  function injectNoneValuesInGroupFields() {
+    const groupWrappers = document.querySelectorAll(".group-wrapper");
+
+    groupWrappers.forEach(wrapper => {
+      const inputs = wrapper.querySelectorAll("input, textarea, select");
+
+      inputs.forEach(input => {
+        const isFile = input.type === 'file';
+        const isEmpty = !input.value && input.type !== 'file';
+
+        if (!isFile && isEmpty) {
+          input.value = "none";
+        }
+
+        if (isFile && !input.files.length) {
+          const ext = input.accept.includes('image') ? 'png' : 'txt';
+          const mime = ext === 'png' ? 'image/png' : 'text/plain';
+          const dummyContent = ext === 'png'
+            ? atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
+            : "This is a dummy file.";
+
+          let blob;
+          if (ext === 'png') {
+            const bytes = new Uint8Array(dummyContent.length);
+            for (let i = 0; i < dummyContent.length; i++) {
+              bytes[i] = dummyContent.charCodeAt(i);
+            }
+            blob = new Blob([bytes], { type: mime });
+          } else {
+            blob = new Blob([dummyContent], { type: mime });
+          }
+
+          const file = new File([blob], `none.${ext}`, { type: mime });
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(file);
+          input.files = dataTransfer.files;
+
+          const preview = input.nextElementSibling;
+          if (preview && preview.classList.contains('file-preview')) preview.remove();
+
+          if (ext === 'png') {
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            img.classList.add('file-preview');
+            input.insertAdjacentElement('afterend', img);
+          } else {
+            const span = document.createElement('span');
+            span.textContent = `Auto-filled dummy file: none.${ext}`;
+            span.classList.add('file-preview');
+            input.insertAdjacentElement('afterend', span);
+          }
+        }
+      });
+    });
+  }
+
+  fetch(`/content/view_component_form/${componentId}/${contentId}/`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        dynamicFormFields.classList.remove('d-none');
+        formContainer.innerHTML = data.html;
+        formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
+        setupGroupControls();
+      } else {
+        formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+      }
+    });
+
+<!--  submitBtn?.addEventListener('click', function (e) {-->
+<!--    e.preventDefault();-->
+<!--    injectNoneValuesInGroupFields();-->
+
+<!--    const formData = new FormData(form);-->
+<!--    fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {-->
+<!--      method: 'POST',-->
+<!--      body: formData,-->
+<!--      headers: { 'X-Requested-With': 'XMLHttpRequest' },-->
+<!--      credentials: 'same-origin'-->
+<!--    })-->
+<!--    .then(res => {-->
+<!--      if (res.redirected) {-->
+<!--        window.location.href = res.url;-->
+<!--      } else {-->
+<!--        return res.json();-->
+<!--      }-->
+<!--    })-->
+<!--    .then(data => {-->
+<!--      if (data && data.success) {-->
+<!--        alert("Content updated successfully!");-->
+<!--        window.location.href = `{% url 'content_data_list' menu.id %}`;-->
+<!--      } else if (data && data.error) {-->
+<!--        alert(data.error);-->
+<!--      }-->
+<!--    })-->
+<!--    .catch(err => {-->
+<!--      console.error(err);-->
+<!--      alert("Something went wrong. Check console.");-->
+<!--    });-->
+<!--  });-->
+});
+</script>
+
+{% endblock %}

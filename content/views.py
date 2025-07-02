@@ -259,8 +259,6 @@ def update_content_data(request, content_id):
     return render(request, 'content/update_content.html',
                   {'menu': menu, 'components': components})
 
-
-
 @login_required
 def content_data_list(request, menu_id):
     menu_obj = get_object_or_404(Menu, id=menu_id)
@@ -467,6 +465,167 @@ def get_component_form_update(request, component_id, content_id):
             'success': False,
             'error': str(e)
         })
+
+@login_required
+def view_component_form(request, component_id, content_id):
+    try:
+        component = get_object_or_404(ComponentMapping, id=component_id)
+        content = get_object_or_404(ContentData, id=content_id, component=component)
+
+        form_single = form_group = None
+        form_html = ""
+
+        # Build and fill SINGLE form
+        if component.component_property_single:
+            DynamicFormSingle = generate_dynamic_form(component.component_property_single)
+            form_single = DynamicFormSingle(initial=content.data_single)
+
+        if form_single:
+            form_html += '<div class="mb-4 p-3 border rounded">'
+            form_html += '<h6 class="text-primary">Single Content</h6>'
+            for field_name, field in form_single.fields.items():
+                field.widget.attrs.update({'class': 'form-control'})
+                value = content.data_single.get(field_name)
+
+                # Clear dummy file values for single content file fields
+                if isinstance(field, (forms.FileField, forms.ImageField)):
+                    if isinstance(value, str) and value.lower().startswith('none'):
+                        value = None
+
+                # Make fields readonly or hidden
+                readonly_attrs = {}
+                if isinstance(field, (forms.FileField, forms.ImageField)):
+                    readonly_attrs = {'style': 'display:none;'}
+                elif isinstance(field.widget, (forms.Textarea, forms.Select)):
+                    readonly_attrs = {'disabled': 'disabled'}
+                else:
+                    readonly_attrs = {'readonly': 'readonly'}
+
+                rendered = field.widget.render(name=field_name, value=value, attrs=readonly_attrs)
+
+                file_preview_html = ""
+                if isinstance(field, (forms.FileField, forms.ImageField)) and value:
+                    file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+                    if file_url:
+                        if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
+                            file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                        else:
+                            file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+
+                form_html += f'''
+                        <div class="mb-3">
+                            <label class="form-label" for="{field_name}">{field.label}</label>
+                            {rendered}
+                            {file_preview_html}
+                        </div>
+                    '''
+            form_html += '</div>'
+
+        # Build and fill GROUP form
+        if component.component_property_group:
+            DynamicFormGroup = generate_dynamic_form(component.component_property_group)
+            form_group = DynamicFormGroup()
+
+        if form_group:
+            form_html += '<div class="mb-4 p-3 border rounded">'
+            form_html += '<h6 class="text-success">Group Content</h6>'
+            form_html += '<div id="groupContentSection">'
+
+            data_group = content.data_group or []
+
+            for group_instance in data_group:
+                form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
+                for field_name, field in form_group.fields.items():
+                    field.widget.attrs.update({'class': 'form-control'})
+                    array_field_name = f"group__{field_name}"
+                    value = group_instance.get(field_name)
+
+                    if isinstance(value, str) and value.lower() == 'none':
+                        value = None
+
+                    if isinstance(field, (forms.FileField, forms.ImageField)):
+                        if isinstance(value, str) and value.lower().startswith('none'):
+                            value = None
+
+                    readonly_attrs = {}
+                    if isinstance(field, (forms.FileField, forms.ImageField)):
+                        readonly_attrs = {'style': 'display:none;'}
+                    elif isinstance(field.widget, (forms.Textarea, forms.Select)):
+                        readonly_attrs = {'disabled': 'disabled'}
+                    else:
+                        readonly_attrs = {'readonly': 'readonly'}
+
+                    rendered = field.widget.render(name=array_field_name, value=value, attrs=readonly_attrs)
+
+                    file_preview_html = ""
+                    if isinstance(field, (forms.FileField, forms.ImageField)) and value:
+                        file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+                        if file_url:
+                            if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
+                                file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                            else:
+                                file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+
+                    form_html += f'''
+                            <div class="mb-3">
+                                <label class="form-label" for="{array_field_name}">{field.label}</label>
+                                {rendered}
+                                {file_preview_html}
+                            </div>
+                        '''
+                form_html += '</div>'
+
+            form_html += '</div>'
+            form_html += '</div>'
+
+        return JsonResponse({
+            'success': True,
+            'html': form_html,
+            'component_name': component.component_name,
+            'fields_count': (
+                                len(form_single.fields) if form_single else 0
+                            ) + (
+                                len(form_group.fields) if form_group else 0
+                            )
+        })
+
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })
+
+
+@login_required
+def view_content(request, content_id):
+    content = get_object_or_404(ContentData, id=content_id)
+    components = ComponentMapping.objects.filter(is_active=True)
+    menu = content.menu
+
+    DynamicFormClassSingle = DynamicFormClassGroup = None
+    form_single = form_group = None
+
+    component = components.filter(id=content.component.id).first()
+    if component.component_property_single:
+        DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
+
+    if component.component_property_group:
+        DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
+    if DynamicFormClassSingle:
+        form_single = DynamicFormClassSingle()
+    if DynamicFormClassGroup:
+        form_group = DynamicFormClassGroup()
+
+    context = {
+        'menu': menu,
+        'components': components,
+        'component': content.component,
+        'content': content,
+        'form_single': form_single,
+        'form_group': form_group,
+    }
+    return render(request, 'content/view_content.html',
+              context)
 
 @login_required
 def delete_content(request, content_id):
