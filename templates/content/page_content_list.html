@@ -112,6 +112,13 @@
             <td class="text-center py-3">
               <div class="action-buttons">
                 <a
+                  href="{% url 'view_content_data' content.id %}"
+                  class="btn btn-sm btn-outline-secondary border-0"
+                  title="View"
+                >
+                  <i class="fas fa-eye"></i>
+                </a>
+                <a
                   href="{% url 'update_content_data' content.id %}"
                   class="btn btn-sm btn-outline-primary border-0"
                   title="Edit"
