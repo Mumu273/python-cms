@@ -346,7 +346,8 @@ def get_component_form(request, component_id):
 @login_required
 def get_component_form_update(request, component_id, content_id):
     """
-    AJAX endpoint to return pre-filled form fields for updating content.
+    AJAX endpoint to return pre-filled form fields for updating content
+    AND an empty group form template for adding new groups cleanly.
     """
     try:
         component = get_object_or_404(ComponentMapping, id=component_id)
@@ -354,6 +355,7 @@ def get_component_form_update(request, component_id, content_id):
 
         form_single = form_group = None
         form_html = ""
+        empty_group_html = ""
 
         # Build and fill SINGLE form
         if component.component_property_single:
@@ -367,7 +369,6 @@ def get_component_form_update(request, component_id, content_id):
                 field.widget.attrs.update({'class': 'form-control'})
                 value = content.data_single.get(field_name)
 
-                # Clear dummy file values for single content file fields
                 if isinstance(field, (forms.FileField, forms.ImageField)):
                     if isinstance(value, str) and value.lower().startswith('none'):
                         value = None
@@ -411,11 +412,9 @@ def get_component_form_update(request, component_id, content_id):
                     array_field_name = f"group__{field_name}"
                     value = group_instance.get(field_name)
 
-                    # Treat 'none' string as empty for all fields
                     if isinstance(value, str) and value.lower() == 'none':
                         value = None
 
-                    # For file/image fields, clear dummy filenames starting with 'none'
                     if isinstance(field, (forms.FileField, forms.ImageField)):
                         if isinstance(value, str) and value.lower().startswith('none'):
                             value = None
@@ -442,6 +441,7 @@ def get_component_form_update(request, component_id, content_id):
 
             form_html += '</div>'  # end of groupContentSection
 
+            # Add the Add Group button
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
@@ -449,9 +449,24 @@ def get_component_form_update(request, component_id, content_id):
             """
             form_html += '</div>'  # end of group-content section
 
+            # Build empty group form HTML for adding new group items
+            empty_group_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
+            for field_name, field in form_group.fields.items():
+                field.widget.attrs.update({'class': 'form-control'})
+                array_field_name = f"group__{field_name}"
+                rendered = field.widget.render(name=array_field_name, value=None)
+                empty_group_html += f'''
+                    <div class="mb-3">
+                        <label class="form-label" for="{array_field_name}">{field.label}</label>
+                        {rendered}
+                    </div>
+                '''
+            empty_group_html += '</div>'
+
         return JsonResponse({
             'success': True,
             'html': form_html,
+            'empty_group_html': empty_group_html,
             'component_name': component.component_name,
             'fields_count': (
                 len(form_single.fields) if form_single else 0

@@ -100,6 +100,8 @@ document.addEventListener('DOMContentLoaded', function () {
   const submitBtn = document.getElementById('updateSubmitBtn');
   const form = document.getElementById('updateContentForm');
 
+  let emptyGroupTemplate = null;  // Will hold fresh empty group form HTML
+
   function attachFilePreview(input) {
     input.addEventListener('change', function () {
       const file = this.files[0];
@@ -129,7 +131,6 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function createGroupButtons(wrapper) {
-    const inputs = wrapper.querySelectorAll("input, select, textarea");
     const groupBtns = document.createElement('div');
     groupBtns.className = 'group-btns';
 
@@ -170,28 +171,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (groupContentSection && addGroupBtn) {
       addGroupBtn.addEventListener("click", function () {
-        const lastGroupWrapper = groupContentSection.querySelector(".group-wrapper:last-of-type");
-        if (!lastGroupWrapper) return;
+        if (!emptyGroupTemplate) {
+          alert("Empty group template not loaded yet.");
+          return;
+        }
 
-        const newGroupWrapper = lastGroupWrapper.cloneNode(true);
-        newGroupWrapper.querySelectorAll('.group-btns').forEach(btn => btn.remove());
+        const newGroupWrapper = emptyGroupTemplate.firstElementChild.cloneNode(true);
 
-        const inputs = newGroupWrapper.querySelectorAll("input, select, textarea");
-        inputs.forEach(input => {
-          if (input.type === 'file') {
-            input.value = null;
-            const preview = input.nextElementSibling;
-            if (preview && preview.classList.contains('file-preview')) {
-              preview.remove();
-            }
-            attachFilePreview(input);
-          } else {
-            input.value = "";
-          }
-        });
-
+        // Add buttons and file preview listeners
         const groupBtns = createGroupButtons(newGroupWrapper);
         newGroupWrapper.appendChild(groupBtns);
+
+        newGroupWrapper.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
+
         groupContentSection.appendChild(newGroupWrapper);
       });
     }
@@ -266,6 +258,11 @@ document.addEventListener('DOMContentLoaded', function () {
       if (data.success) {
         dynamicFormFields.classList.remove('d-none');
         formContainer.innerHTML = data.html;
+
+        // Save the empty group HTML as DOM element for cloning later
+        emptyGroupTemplate = document.createElement('div');
+        emptyGroupTemplate.innerHTML = data.empty_group_html;
+
         formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
         setupGroupControls();
       } else {
@@ -297,27 +294,29 @@ document.addEventListener('DOMContentLoaded', function () {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
       credentials: 'same-origin'
     })
-    .then(res => {
-      if (res.redirected) {
-        window.location.href = res.url;
-      } else {
-        return res.json();
-      }
-    })
-    .then(data => {
-      if (data && data.success) {
-        alert("Content updated successfully!");
-        window.location.href = `{% url 'content_data_list' menu.id %}`;
-      } else if (data && data.error) {
-        alert(data.error);
-      }
-    })
-    .catch(err => {
-      console.error(err);
-      alert("Something went wrong. Check console.");
-    });
+      .then(res => {
+        if (res.redirected) {
+          window.location.href = res.url;
+        } else {
+          return res.json();
+        }
+      })
+      .then(data => {
+        if (data && data.success) {
+          alert("Content updated successfully!");
+          window.location.href = `{% url 'content_data_list' menu.id %}`;
+        } else if (data && data.error) {
+          alert(data.error);
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert("Something went wrong. Check console.");
+      });
   });
 });
+
 </script>
+
 
 {% endblock %}
