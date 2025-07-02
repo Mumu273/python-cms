@@ -1,3 +1,5 @@
+import uuid
+import secrets
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -91,7 +93,10 @@ def add_project(request):
 
         form = ProjectForm(request.POST, request.FILES)
         if form.is_valid():
-            form.save()
+            project = form.save()
+            project.api_key = str(uuid.uuid4())
+            project.secret_key = secrets.token_hex(32)
+            project.save()
             messages.success(request, "Project successfully added!")
         else:
             for field, errors in form.errors.items():

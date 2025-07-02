@@ -22,7 +22,8 @@ class Project(BaseModel):
     domain = models.CharField(max_length=255, blank=True, null=True, unique=True)
     project_code = models.CharField(max_length=255, blank=True, null=True)
     icon = models.ImageField(upload_to="project/image/", blank=True, null=True)
-    project_key = models.CharField(max_length=200, blank=True, null=True)
+    api_key = models.CharField(max_length=200, default='DEFAULT_KEY')
+    secret_key = models.CharField(max_length=200, default='DEFAULT_KEY')
 
     def __str__(self):
         return self.full_name
