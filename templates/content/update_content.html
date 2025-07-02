@@ -128,6 +128,42 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  function createGroupButtons(wrapper) {
+    const inputs = wrapper.querySelectorAll("input, select, textarea");
+    const groupBtns = document.createElement('div');
+    groupBtns.className = 'group-btns';
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'btn btn-warning btn-sm';
+    clearBtn.textContent = 'Clear';
+
+    clearBtn.onclick = (e) => {
+      const localWrapper = e.target.closest('.group-wrapper');
+      const inputs = localWrapper.querySelectorAll('input, textarea, select');
+      inputs.forEach(input => {
+        if (input.type === 'file') {
+          input.value = null;
+          const preview = input.nextElementSibling;
+          if (preview && preview.classList.contains('file-preview')) {
+            preview.remove();
+          }
+        } else {
+          input.value = '';
+        }
+      });
+    };
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
+    removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+
+    groupBtns.appendChild(clearBtn);
+    groupBtns.appendChild(removeBtn);
+    return groupBtns;
+  }
+
   function setupGroupControls() {
     const groupContentSection = document.getElementById("groupContentSection");
     const addGroupBtn = document.getElementById("addGroupContentBtn");
@@ -154,48 +190,73 @@ document.addEventListener('DOMContentLoaded', function () {
           }
         });
 
-        const groupBtns = document.createElement('div');
-        groupBtns.className = 'group-btns';
-
-        const clearBtn = document.createElement('button');
-        clearBtn.type = 'button';
-        clearBtn.className = 'btn btn-warning btn-sm';
-        clearBtn.textContent = 'Clear';
-        clearBtn.onclick = () => inputs.forEach(input => input.value = '');
-
-        const removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
-        removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
-
-        groupBtns.appendChild(clearBtn);
-        groupBtns.appendChild(removeBtn);
+        const groupBtns = createGroupButtons(newGroupWrapper);
         newGroupWrapper.appendChild(groupBtns);
         groupContentSection.appendChild(newGroupWrapper);
       });
     }
 
     formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
-      if (wrapper.querySelector('.group-btns')) return;
+      if (!wrapper.querySelector('.group-btns')) {
+        const groupBtns = createGroupButtons(wrapper);
+        wrapper.appendChild(groupBtns);
+      }
+    });
+  }
 
-      const inputs = wrapper.querySelectorAll('input, select, textarea');
-      const groupBtns = document.createElement('div');
-      groupBtns.className = 'group-btns';
+  function injectNoneValuesInGroupFields() {
+    const groupWrappers = document.querySelectorAll(".group-wrapper");
 
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'btn btn-warning btn-sm';
-      clearBtn.textContent = 'Clear';
-      clearBtn.onclick = () => inputs.forEach(input => input.value = '');
+    groupWrappers.forEach(wrapper => {
+      const inputs = wrapper.querySelectorAll("input, textarea, select");
 
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
-      removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+      inputs.forEach(input => {
+        const isFile = input.type === 'file';
+        const isEmpty = !input.value && input.type !== 'file';
 
-      groupBtns.appendChild(clearBtn);
-      groupBtns.appendChild(removeBtn);
-      wrapper.appendChild(groupBtns);
+        if (!isFile && isEmpty) {
+          input.value = "none";
+        }
+
+        if (isFile && !input.files.length) {
+          const ext = input.accept.includes('image') ? 'png' : 'txt';
+          const mime = ext === 'png' ? 'image/png' : 'text/plain';
+          const dummyContent = ext === 'png'
+            ? atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
+            : "This is a dummy file.";
+
+          let blob;
+          if (ext === 'png') {
+            const bytes = new Uint8Array(dummyContent.length);
+            for (let i = 0; i < dummyContent.length; i++) {
+              bytes[i] = dummyContent.charCodeAt(i);
+            }
+            blob = new Blob([bytes], { type: mime });
+          } else {
+            blob = new Blob([dummyContent], { type: mime });
+          }
+
+          const file = new File([blob], `none.${ext}`, { type: mime });
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(file);
+          input.files = dataTransfer.files;
+
+          const preview = input.nextElementSibling;
+          if (preview && preview.classList.contains('file-preview')) preview.remove();
+
+          if (ext === 'png') {
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            img.classList.add('file-preview');
+            input.insertAdjacentElement('afterend', img);
+          } else {
+            const span = document.createElement('span');
+            span.textContent = `Auto-filled dummy file: none.${ext}`;
+            span.classList.add('file-preview');
+            input.insertAdjacentElement('afterend', span);
+          }
+        }
+      });
     });
   }
 
@@ -227,6 +288,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
+    injectNoneValuesInGroupFields();
 
     const formData = new FormData(form);
     fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {
@@ -257,4 +319,5 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
+
 {% endblock %}

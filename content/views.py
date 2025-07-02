@@ -276,7 +276,6 @@ def content_data_list(request, menu_id):
     }
     return render(request, "content/page_content_list.html", context)
 
-
 @login_required
 def get_component_form(request, component_id):
     """AJAX endpoint to return form fields for a selected component (single + group sections)"""
@@ -468,10 +467,6 @@ def get_component_form_update(request, component_id, content_id):
             'success': False,
             'error': str(e)
         })
-
-
-
-
 
 @login_required
 def delete_content(request, content_id):
