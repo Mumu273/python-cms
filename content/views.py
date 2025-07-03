@@ -166,6 +166,7 @@ def update_content_data(request, content_id):
         none_removed_files_group_dict = {}
         valid_group = True
 
+        # Separate POST data for single and group fields
         for key in request.POST:
             if key.startswith("group__"):
                 values = request.POST.getlist(key)
@@ -173,6 +174,7 @@ def update_content_data(request, content_id):
             else:
                 post_single[key] = request.POST[key]
 
+        # Separate FILES for single and group fields
         for key in request.FILES:
             if key.startswith("group__"):
                 files = request.FILES.getlist(key)
@@ -182,50 +184,65 @@ def update_content_data(request, content_id):
             else:
                 files_single[key] = request.FILES[key]
 
+        # Instantiate single form with data and files
         if DynamicFormClassSingle:
-            form_single = DynamicFormClassSingle(request.POST, files_single)
+            form_single = DynamicFormClassSingle(post_single, files_single)
+
+        # Process group form instances
         if DynamicFormClassGroup:
-            if len(post_group) != 0 and len(files_group) != 0:
+            form_group_instances = []
+            # Use the first key to get number of group entries
+            if len(post_group) > 0:
                 first_key = next(iter(post_group))
                 first_value = post_group[first_key]
-
-                for i in range(0, len(first_value)):
-                    data = {
-                        **{k: v[i] for k, v in post_group.items()},
-                        **{k: v[i] for k, v in files_group.items()}
-                    }
-                    files_group_multi = MultiValueDict()
+                for i in range(len(first_value)):
+                    # Build individual group instance data
+                    data = {k: v[i] for k, v in post_group.items()}
+                    files_multi = MultiValueDict()
                     for key, files in none_removed_files_group_dict.items():
-                        for file in files:
-                            files_group_multi.appendlist(key, file)
-                    form_group = DynamicFormClassGroup(request.POST, files_group_multi)
-                    valid_group = form_group.is_valid()
-                    if valid_group:
-                        group_list.append(data)
-                form_group.cleaned_data = group_list
+                        # Add each non-dummy file individually (assuming one file per group field)
+                        if len(files) > i:
+                            files_multi.appendlist(key, files[i])
+                    group_form = DynamicFormClassGroup(data, files_multi)
+                    if not group_form.is_valid():
+                        valid_group = False
+                    form_group_instances.append(group_form)
+
         valid_single = form_single.is_valid() if form_single else True
 
         if valid_single and valid_group:
             content_data_single = {}
             content_data_group_list = []
 
+            # Process single form cleaned data
             if form_single:
                 for key, value in form_single.cleaned_data.items():
                     if isinstance(form_single.fields[key], forms.FileField):
-                        if not value:
-                            # User didn't upload a new file, keep old file from existing content
-                            content_data_single[key] = content.data_single.get(key)
-                        else:
+                        if value:
                             content_data_single[key] = get_content_value(request, value)
+                        else:
+                            # Check for existing hidden input if no new file uploaded
+                            existing_file = request.POST.get(f"existing_{key}")
+                            content_data_single[key] = existing_file if existing_file else None
                     else:
                         content_data_single[key] = get_content_value(request, value)
 
-            if form_group:
-                for item in form_group.cleaned_data:
-                    content_data_group = {}
-                    for key, value in item.items():
-                        content_data_group[key] = get_content_value(request, value)
-                    content_data_group_list.append(content_data_group)
+            # Process group form cleaned data
+            if DynamicFormClassGroup:
+                for idx, group_form in enumerate(form_group_instances):
+                    if group_form.is_valid():
+                        content_data_group = {}
+                        for key, value in group_form.cleaned_data.items():
+                            if isinstance(group_form.fields[key], forms.FileField):
+                                if value:
+                                    content_data_group[key] = get_content_value(request, value)
+                                else:
+                                    existing_file = request.POST.get(f"existing_group__{key}")
+                                    content_data_group[key] = existing_file if existing_file else None
+                            else:
+                                content_data_group[key] = get_content_value(request, value)
+                        content_data_group_list.append(content_data_group)
+
             try:
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
@@ -236,19 +253,26 @@ def update_content_data(request, content_id):
                         "data_group": content_data_group_list or None,
                     }
                 )
-                messages.success(request, f"Content added successfully for {component.component_name}!")
+                messages.success(request, f"Content updated successfully for {component.component_name}!")
                 return redirect('content_data_list', menu_id=menu.id)
             except Exception as e:
                 messages.error(request, f"Error saving content: {str(e)}")
+
         else:
-            # Handle individual form errors
-            for form in [form_single, form_group]:
-                if form:
-                    for field, errors in form.errors.items():
-                        for error in errors:
-                            messages.error(request, f"{field}: {error}")
+            # Show form errors
+            if form_single and not valid_single:
+                for field, errors in form_single.errors.items():
+                    for error in errors:
+                        messages.error(request, f"Single Content - {field}: {error}")
+            if DynamicFormClassGroup and not valid_group:
+                for idx, group_form in enumerate(form_group_instances):
+                    if not group_form.is_valid():
+                        for field, errors in group_form.errors.items():
+                            for error in errors:
+                                messages.error(request, f"Group Content #{idx+1} - {field}: {error}")
 
     else:
+        # GET: populate forms with existing data
         if DynamicFormClassSingle:
             form_single = DynamicFormClassSingle(initial=content.data_single)
         if DynamicFormClassGroup:
@@ -261,6 +285,8 @@ def update_content_data(request, content_id):
             'menu': menu,
             'content': content
         })
+
+    # Fallback render
     return render(request, 'content/update_content.html',
                   {'menu': menu, 'components': components})
 
@@ -388,6 +414,8 @@ def get_component_form_update(request, component_id, content_id):
                             file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
                         else:
                             file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+                        # Add hidden input to keep existing file path
+                        file_preview_html += f'<input type="hidden" name="existing_{field_name}" value="{file_url}">'
 
                 form_html += f'''
                     <div class="mb-3">
@@ -434,6 +462,8 @@ def get_component_form_update(request, component_id, content_id):
                                 file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
                             else:
                                 file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+                            # Add hidden input to keep existing file path for group fields
+                            file_preview_html += f'<input type="hidden" name="existing_{array_field_name}" value="{file_url}">'
 
                     form_html += f'''
                         <div class="mb-3">

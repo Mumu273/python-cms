@@ -163,6 +163,13 @@ document.addEventListener('DOMContentLoaded', function () {
           // Reattach file preview listener on new input
           attachFilePreview(newInput);
 
+          // Also clear related hidden input holding existing file info if any
+          const hiddenInputName = 'existing_' + input.name;
+          const hiddenInput = localWrapper.querySelector(`input[type="hidden"][name="${hiddenInputName}"]`);
+          if (hiddenInput) {
+            hiddenInput.value = '';
+          }
+
         } else {
           input.value = '';
         }
@@ -306,6 +313,9 @@ document.addEventListener('DOMContentLoaded', function () {
     e.preventDefault();
     injectNoneValuesInGroupFields();
 
+    // Before submitting, we should check for file inputs that have no new file,
+    // and keep their existing hidden input value intact. No action needed here, just FYI.
+
     const formData = new FormData(form);
     fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {
       method: 'POST',
@@ -335,7 +345,5 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
-
-
 
 {% endblock %}
