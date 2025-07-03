@@ -1,5 +1,4 @@
 <!-- Add Component Modal -->
-<!-- Add Component Modal -->
 <div class="modal fade" id="addComponentModal" tabindex="-1" aria-labelledby="addComponentModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -25,14 +24,7 @@
           <!-- Component Name Input -->
           <div class="mb-3">
             <label for="id_component_name" class="form-label">Component Name</label>
-            <input
-              type="text"
-              name="component_name"
-              id="id_component_name"
-              class="form-control"
-              placeholder="Enter component name"
-              required
-            />
+            <input type="text" name="component_name" id="id_component_name" class="form-control" placeholder="Enter component name" required />
           </div>
 
           <!-- Single Properties Section -->
@@ -120,9 +112,7 @@
   </div>
 </div>
 
-<!-- JavaScript remains unchanged -->
-
-
+<!-- JavaScript -->
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const addSinglePropertyBtn = document.getElementById("addSinglePropertyBtn");
@@ -132,16 +122,12 @@
     const componentForm = document.getElementById("componentForm");
 
     function createPropertyRow(type) {
-      const propertyRow = document.createElement("div");
-      propertyRow.className = "property-row mb-3";
-      propertyRow.setAttribute("data-type", type);
-      propertyRow.innerHTML = `
+      const div = document.createElement("div");
+      div.className = "property-row mb-3";
+      div.setAttribute("data-type", type);
+      div.innerHTML = `
         <div class="d-flex mb-2">
-          <input
-            type="text"
-            class="form-control me-2 field_name"
-            placeholder="Field Name"
-          />
+          <input type="text" class="form-control me-2 field_name" placeholder="Field Name" />
           <select class="form-control field_type">
             <option value="">Select Type</option>
             <option value="text">Text</option>
@@ -160,42 +146,31 @@
           </button>
         </div>
       `;
-
-      propertyRow.querySelector(".remove-property-btn").addEventListener("click", function () {
-        const container = type === "single" ? singlePropertiesContainer : groupPropertiesContainer;
-        const rows = container.querySelectorAll(".property-row");
-<!--        if (rows.length > 1) {-->
-<!--          propertyRow.remove();-->
-<!--        } else {-->
-<!--          alert(`At least one ${type} property is required`);-->
-<!--        }-->
-<!--      });-->
-
-      return propertyRow;
+      return div;
     }
 
     addSinglePropertyBtn.addEventListener("click", function () {
-      const propertyRow = createPropertyRow("single");
-      singlePropertiesContainer.insertBefore(propertyRow, singlePropertiesContainer.lastElementChild);
+      const newRow = createPropertyRow("single");
+      singlePropertiesContainer.insertBefore(newRow, singlePropertiesContainer.lastElementChild);
     });
 
     addGroupPropertyBtn.addEventListener("click", function () {
-      const propertyRow = createPropertyRow("group");
-      groupPropertiesContainer.insertBefore(propertyRow, groupPropertiesContainer.lastElementChild);
+      const newRow = createPropertyRow("group");
+      groupPropertiesContainer.insertBefore(newRow, groupPropertiesContainer.lastElementChild);
     });
 
-    document.querySelectorAll(".remove-property-btn").forEach(btn => {
-      btn.addEventListener("click", function () {
-        const propertyRow = this.closest(".property-row");
-        const type = propertyRow.getAttribute("data-type");
-        const container = type === "single" ? singlePropertiesContainer : groupPropertiesContainer;
+    // Delegate remove button click
+    document.addEventListener("click", function (e) {
+      if (e.target.closest(".remove-property-btn")) {
+        const propertyRow = e.target.closest(".property-row");
+        const container = propertyRow.getAttribute("data-type") === "single" ? singlePropertiesContainer : groupPropertiesContainer;
         const rows = container.querySelectorAll(".property-row");
         if (rows.length > 1) {
           propertyRow.remove();
         } else {
-          alert(`At least one ${type} property is required`);
+          alert(`At least one ${propertyRow.getAttribute("data-type")} property is required`);
         }
-      });
+      }
     });
 
     componentForm.addEventListener("submit", function (e) {
