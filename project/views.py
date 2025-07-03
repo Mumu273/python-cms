@@ -8,17 +8,22 @@ from .form import ProjectForm, ProjectCategoryForm
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
-@login_required
-def project_category_list(request):
-    categories = ProjectCategory.objects.filter(is_active=True)
-    form = ProjectCategoryForm()
-    context = {"categories": categories, "form": form}
-    return render(request, "projects/project_list.html", context)
+# @login_required
+# def project_category_list(request):
+#     categories = ProjectCategory.objects.filter(is_active=True)
+#     form = ProjectCategoryForm()
+#     context = {"categories": categories, "form": form}
+#     return render(request, "projects/project_list.html", context)
 
 
 @login_required
 def project_category_list(request):
-    categories = ProjectCategory.objects.filter(is_active=True)
+    categories = ProjectCategory.objects.all()
+    show_trash = request.GET.get('show') == 'trash'
+    if not show_trash:
+        categories = categories.filter(is_active=True)
+    else:
+        categories = categories.filter(is_active=False)
     paginator = Paginator(categories, 10)  # 10 items per page
 
     page = request.GET.get("page")
@@ -31,7 +36,8 @@ def project_category_list(request):
     form = ProjectCategoryForm()
     context = {
         "categories": categories,
-        "form": form
+        "form": form,
+        "show_trash": show_trash
     }
     return render(request, "project_category/project_category_list.html", context)
 
