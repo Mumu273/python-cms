@@ -144,6 +144,8 @@ def update_content_data(request, content_id):
     content = get_object_or_404(ContentData, id=content_id)
     components = ComponentMapping.objects.filter(is_active=True)
     menu = content.menu
+    language = content.lang
+    languages = Language.objects.all()
 
     component = components.filter(id=content.component.id).first()
 
@@ -247,6 +249,7 @@ def update_content_data(request, content_id):
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
+                    lang = language,
                     is_active=True,
                     defaults={
                         "data_single": content_data_single or None,
@@ -283,7 +286,8 @@ def update_content_data(request, content_id):
             'components': components,
             'component': component,
             'menu': menu,
-            'content': content
+            'content': content,
+            'languages': languages
         })
 
     # Fallback render
@@ -388,11 +392,19 @@ def get_component_form_update(request, component_id, content_id):
         form_html = ""
         empty_group_html = ""
 
-        # Build and fill SINGLE form
+        # Prepare initial data for single form and fix language field
         if component.component_property_single:
-            DynamicFormSingle = generate_dynamic_form(component.component_property_single)
-            form_single = DynamicFormSingle(initial=content.data_single)
+            initial_data = content.data_single.copy() if content.data_single else {}
 
+            # Ensure language field has the ID, not some other format
+            if 'language' in initial_data:
+                # Assuming content.language is a ForeignKey to Language model
+                initial_data['language'] = content.language.id if getattr(content, 'language', None) else None
+
+            DynamicFormSingle = generate_dynamic_form(component.component_property_single)
+            form_single = DynamicFormSingle(initial=initial_data)
+
+        # Build and render SINGLE form fields
         if form_single:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
@@ -414,7 +426,7 @@ def get_component_form_update(request, component_id, content_id):
                             file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
                         else:
                             file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
-                        # Add hidden input to keep existing file path
+                        # Keep existing file hidden input
                         file_preview_html += f'<input type="hidden" name="existing_{field_name}" value="{file_url}">'
 
                 form_html += f'''
@@ -462,7 +474,7 @@ def get_component_form_update(request, component_id, content_id):
                                 file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
                             else:
                                 file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
-                            # Add hidden input to keep existing file path for group fields
+                            # Hidden input for existing files in groups
                             file_preview_html += f'<input type="hidden" name="existing_{array_field_name}" value="{file_url}">'
 
                     form_html += f'''
@@ -472,19 +484,19 @@ def get_component_form_update(request, component_id, content_id):
                             {file_preview_html}
                         </div>
                     '''
-                form_html += '</div>'  # end of group-wrapper
+                form_html += '</div>'  # end group-wrapper
 
-            form_html += '</div>'  # end of groupContentSection
+            form_html += '</div>'  # end groupContentSection
 
-            # Add the Add Group button
+            # Add Group Content button
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
-            form_html += '</div>'  # end of group-content section
+            form_html += '</div>'  # end group content section
 
-            # Build empty group form HTML for adding new group items
+            # Empty group form HTML for new group additions
             empty_group_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
             for field_name, field in form_group.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})

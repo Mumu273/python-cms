@@ -71,6 +71,25 @@
       </div>
     </div>
 
+    <!-- Language Select Field -->
+    <div class="mb-4">
+      <label for="langSelect" class="form-label fw-semibold">
+        <i class="fas fa-language me-1"></i>Select Language
+      </label>
+      <select class="form-select" id="langSelect" name="lang" required>
+        <option value="">Choose a language...</option>
+        {% for lang in languages %}
+          <option value="{{ lang.id }}" {% if content.lang.id == lang.id %}selected{% endif %}>
+            {{ lang.name }} ({{ lang.code }})
+          </option>
+        {% endfor %}
+      </select>
+      <div class="form-text">
+        <i class="fas fa-info-circle me-1"></i>Select the language for this content
+      </div>
+    </div>
+
+    <!-- Dynamic form fields will be loaded here -->
     <div id="dynamicFormFields" class="d-none">
       <hr class="my-4">
       <h6 class="fw-semibold mb-3">
@@ -102,6 +121,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   let emptyGroupTemplate = null;  // Will hold fresh empty group form HTML
 
+  // Add file input preview logic
   function attachFilePreview(input) {
     input.addEventListener('change', function () {
       const file = this.files[0];
@@ -133,6 +153,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Group buttons: Clear & Remove
   function createGroupButtons(wrapper) {
     const groupBtns = document.createElement('div');
     groupBtns.className = 'group-btns';
@@ -148,7 +169,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
       inputs.forEach(input => {
         if (input.type === 'file') {
-          // Remove all previews related to this input
           let nextElem = input.nextElementSibling;
           while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
             const toRemove = nextElem;
@@ -156,14 +176,14 @@ document.addEventListener('DOMContentLoaded', function () {
             toRemove.remove();
           }
 
-          // Replace file input with a fresh clone to truly clear it
+          // Replace file input to clear files properly
           const newInput = input.cloneNode(true);
           input.parentNode.replaceChild(newInput, input);
 
-          // Reattach file preview listener on new input
+          // Reattach preview listener
           attachFilePreview(newInput);
 
-          // Also clear related hidden input holding existing file info if any
+          // Clear hidden input for existing file if any
           const hiddenInputName = 'existing_' + input.name;
           const hiddenInput = localWrapper.querySelector(`input[type="hidden"][name="${hiddenInputName}"]`);
           if (hiddenInput) {
@@ -186,6 +206,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return groupBtns;
   }
 
+  // Setup group controls for existing groups
   function setupGroupControls() {
     const groupContentSection = document.getElementById("groupContentSection");
     const addGroupBtn = document.getElementById("addGroupContentBtn");
@@ -199,7 +220,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const newGroupWrapper = emptyGroupTemplate.firstElementChild.cloneNode(true);
 
-        // Add buttons and file preview listeners
         const groupBtns = createGroupButtons(newGroupWrapper);
         newGroupWrapper.appendChild(groupBtns);
 
@@ -217,6 +237,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Inject "none" for empty group fields (to fix backend handling)
   function injectNoneValuesInGroupFields() {
     const groupWrappers = document.querySelectorAll(".group-wrapper");
 
@@ -278,6 +299,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Load initial form HTML from backend
   fetch(`/content/get_component_form_update/${componentId}/${contentId}/`)
     .then(res => res.json())
     .then(data => {
@@ -285,17 +307,21 @@ document.addEventListener('DOMContentLoaded', function () {
         dynamicFormFields.classList.remove('d-none');
         formContainer.innerHTML = data.html;
 
-        // Save the empty group HTML as DOM element for cloning later
+        // Save empty group template for adding new group entries dynamically
         emptyGroupTemplate = document.createElement('div');
         emptyGroupTemplate.innerHTML = data.empty_group_html;
 
+        // Attach file preview handlers to file inputs
         formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
+
+        // Setup group add/remove/clear buttons
         setupGroupControls();
       } else {
         formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
       }
     });
 
+  // Remove group wrapper on remove button click
   document.addEventListener('click', function (e) {
     const cancelBtn = e.target.closest('.remove-group-btn');
     if (cancelBtn) {
@@ -309,12 +335,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  // Handle form submission
   submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
     injectNoneValuesInGroupFields();
-
-    // Before submitting, we should check for file inputs that have no new file,
-    // and keep their existing hidden input value intact. No action needed here, just FYI.
 
     const formData = new FormData(form);
     fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {
