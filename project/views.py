@@ -95,8 +95,13 @@ def delete_project_category(request, category_id):
 
 @login_required
 def project_list_view(request):
-    project_qs = Project.objects.filter(is_active=True)
     project_category = ProjectCategory.objects.filter(is_active=True)
+    project_qs = Project.objects.all()
+    show_trash = request.GET.get('show') == 'trash'
+    if not show_trash:
+        project_qs = project_qs.filter(is_active=True)
+    else:
+        project_qs = project_qs.filter(is_active=False)
     paginator = Paginator(project_qs, 12)  # 10 items per page
 
     page = request.GET.get("page")
@@ -107,7 +112,7 @@ def project_list_view(request):
     except EmptyPage:
         project_qs = paginator.page(paginator.num_pages)
     form = ProjectForm()
-    context = {"projects": project_qs, "form": form, "project_category": project_category}
+    context = {"projects": project_qs, "form": form, "project_category": project_category, "show_trash": show_trash}
     return render(request, "projects/project_list.html", context)
     # return render(request, "dashboard/index.html", context)
 

@@ -25,7 +25,6 @@
 </style>
 
 <div class="d-flex align-items-start justify-content-between mb-4">
-<!--  <h4 class="fw-semibold mb-0">Projects List</h4>-->
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb mb-0 p-0">
       <li class="breadcrumb-item">
@@ -39,22 +38,30 @@
 </div>
 
 <div class="d-flex align-items-start justify-content-between mb-4 add-project">
-  <h4 class="fw-bold mb-0">Projects</h4>
-  <button
-    class="btn"
-    type="button"
-    data-bs-toggle="modal"
-    data-bs-target="#addProjectModal"
-    style="background-color: #ff5722; color: white"
-  >
-    <i class="fas fa-plus-circle me-1"></i> Add Project
-  </button>
+  <h4 class="fw-bold mb-0">
+    {% if show_trash %}Deleted Projects{% else %}Projects{% endif %}
+  </h4>
+  <div class="d-flex gap-2">
+    <button
+      class="btn"
+      type="button"
+      data-bs-toggle="modal"
+      data-bs-target="#addProjectCategoryModal"
+      style="background-color: #ff5722; color: white"
+    >
+      <i class="fas fa-plus-circle me-1"></i> Add Project Category
+    </button>
+
+    <a href="{% if show_trash %}{% url 'project_list' %}{% else %}?show=trash{% endif %}"
+       class="btn {% if show_trash %}btn-outline-secondary{% else %}btn-outline-danger{% endif %}">
+      <i class="fas {% if show_trash %}fa-arrow-left{% else %}fa-trash{% endif %} me-1"></i>
+      {% if show_trash %}Back to Active{% else %}Trash{% endif %}
+    </a>
+  </div>
 </div>
 
 <div class="row">
-  <div class="col-12">
-<!--    <h5 class="mb-3">Projects</h5>-->
-  </div>
+  <div class="col-12"></div>
 
   {% if projects %}
   {% for project in projects %}
@@ -71,6 +78,7 @@
             />
           </div>
           <div class="d-flex align-items-center gap-2">
+            {% if not show_trash %}
             <!-- Download Button -->
             <a
               href="{% url 'download_keys' project.id %}"
@@ -101,6 +109,37 @@
             >
               <i class="fas fa-trash-alt"></i>
             </button>
+            {% else %}
+            <button
+              type="button"
+              class="btn text-muted p-0"
+              data-bs-toggle="modal"
+              data-bs-target="#updateProjectModal{{ project.id }}"
+              title="Edit Project"
+            >
+              <i class="fas fa-edit"></i>
+            </button>
+
+            <!-- Delete Button -->
+            <button
+              type="button"
+              class="btn text-muted p-0"
+              data-bs-toggle="modal"
+              data-bs-target="#deleteProjectModal{{ project.id }}"
+              title="Delete Project"
+            >
+              <i class="fas fa-trash-alt"></i>
+            </button>
+            <!-- Recover Button -->
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-success border-0"
+              onclick="recoverProject({{ project.id }})"
+              title="Recover"
+            >
+              <i class="fas fa-undo-alt"></i>
+            </button>
+            {% endif %}
           </div>
         </div>
         <h5 class="card-title mt-3">{{ project.full_name }}</h5>
@@ -110,15 +149,16 @@
         <p class="text-muted mb-3">
           Code: {{ project.project_code }}
         </p>
+        {% if not show_trash %}
         <div class="d-flex align-items-center justify-content-end go-setup">
           <a
             href="{% url 'menu_list' project.id %}"
             class="btn btn-outline-primary rounded-pill fw-semibold px-4"
           >Go Setup</a>
         </div>
+        {% endif %}
       </div>
     </div>
-    <!-- Include update modal for each project -->
     {% with project=project %}
       {% include 'partials/modals/delete_project_modal.html' %}
       {% include 'partials/modals/update_project_modal.html' %}
@@ -174,4 +214,24 @@
 {% endif %}
 
 {% include 'partials/modals/project/add_project.html' with form=form %}
-{% endblock %}
+
+<!--<script>-->
+<!--  function recoverProject(projectId) {-->
+<!--    if (confirm("Are you sure you want to recover this project?")) {-->
+<!--      fetch(`/project/${projectId}/recover/`, {-->
+<!--        method: "POST",-->
+<!--        headers: {-->
+<!--          "X-CSRFToken": "{{ csrf_token }}",-->
+<!--        },-->
+<!--      })-->
+<!--      .then((response) => {-->
+<!--        if (response.ok) {-->
+<!--          location.reload();-->
+<!--        } else {-->
+<!--          alert("Failed to recover project.");-->
+<!--        }-->
+<!--      });-->
+<!--    }-->
+<!--  }-->
+<!--</script>-->
+<!--{% endblock %}-->
