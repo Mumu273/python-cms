@@ -1,24 +1,17 @@
-import os
-import uuid
-
-from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.utils.datastructures import MultiValueDict
-
-from core import settings
 from menu.models import Menu
 from .models import ContentData
 from django.contrib.auth.decorators import login_required
 from component.models import ComponentMapping
 from content.forms import generate_dynamic_form, ContentDataForm
 from django.contrib import messages
-from django.template.loader import render_to_string
 from django import forms
-import json
 from external.generator.field_generator import generate_dynamic_form
 from external.get_content_dict import get_content_value
 from language.models import Language
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 
 @login_required
@@ -299,6 +292,15 @@ def content_data_list(request, menu_id):
     languages = Language.objects.all()
     menu_obj = get_object_or_404(Menu, id=menu_id)
     content_qs = ContentData.objects.filter(menu=menu_id, is_active=True)
+    paginator = Paginator(content_qs, 10)  # 10 items per page
+
+    page = request.GET.get("page")
+    try:
+        content_qs = paginator.page(page)
+    except PageNotAnInteger:
+        content_qs = paginator.page(1)
+    except EmptyPage:
+        content_qs = paginator.page(paginator.num_pages)
 
     if request.GET.get("lang"):
         content_qs = content_qs.filter(lang=request.GET.get("lang"))

@@ -9,11 +9,21 @@ from .models import ComponentMapping
 from .forms import ComponentMappingForm
 from django.contrib import messages
 from external.enums import ComponentEnum
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 @login_required
 def component_mapping_list(request):
     component_mapping_qs = ComponentMapping.objects.filter(is_active=True)
     projects = Project.objects.all()
+    paginator = Paginator(component_mapping_qs, 3)  # 10 items per page
+
+    page = request.GET.get("page")
+    try:
+        component_mapping_qs = paginator.page(page)
+    except PageNotAnInteger:
+        component_mapping_qs = paginator.page(1)
+    except EmptyPage:
+        component_mapping_qs = paginator.page(paginator.num_pages)
     form = ComponentMappingForm()
 
     filter_type = request.GET.get("filter")

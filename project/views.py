@@ -6,6 +6,7 @@ from django.contrib import messages
 from .models import Project, ProjectCategory
 from .form import ProjectForm, ProjectCategoryForm
 from django.http import HttpResponse, HttpResponseBadRequest
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 @login_required
 def project_category_list(request):
@@ -18,6 +19,15 @@ def project_category_list(request):
 @login_required
 def project_category_list(request):
     categories = ProjectCategory.objects.filter(is_active=True)
+    paginator = Paginator(categories, 10)  # 10 items per page
+
+    page = request.GET.get("page")
+    try:
+        categories = paginator.page(page)
+    except PageNotAnInteger:
+        categories = paginator.page(1)
+    except EmptyPage:
+        categories = paginator.page(paginator.num_pages)
     form = ProjectCategoryForm()
     context = {
         "categories": categories,
@@ -81,6 +91,15 @@ def delete_project_category(request, category_id):
 def project_list_view(request):
     project_qs = Project.objects.filter(is_active=True)
     project_category = ProjectCategory.objects.filter(is_active=True)
+    paginator = Paginator(project_qs, 12)  # 10 items per page
+
+    page = request.GET.get("page")
+    try:
+        project_qs = paginator.page(page)
+    except PageNotAnInteger:
+        project_qs = paginator.page(1)
+    except EmptyPage:
+        project_qs = paginator.page(paginator.num_pages)
     form = ProjectForm()
     context = {"projects": project_qs, "form": form, "project_category": project_category}
     return render(request, "projects/project_list.html", context)

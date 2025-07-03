@@ -68,7 +68,7 @@
       {% if categories %}
         {% for category in categories %}
           <tr>
-            <td class="py-3 text-center">{{ forloop.counter }}</td>
+            <td class="py-3 text-center">{{ forloop.counter0|add:categories.start_index }}</td>
             <td class="py-3 text-center">{{ category.category_name }}</td>
             <td class="py-3 text-center">
               <div class="ellipsis" style="max-width: 400px; margin: 0 auto;">
@@ -117,5 +117,45 @@
     </tbody>
   </table>
 </div>
+
+<!-- Pagination Controls -->
+{% if categories.has_other_pages %}
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if categories.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ categories.previous_page_number }}" aria-label="Previous">
+            &laquo;
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&laquo;</span>
+        </li>
+      {% endif %}
+
+      {% for i in categories.paginator.page_range %}
+        {% if categories.number == i %}
+          <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+        {% else %}
+          <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+        {% endif %}
+      {% endfor %}
+
+      {% if categories.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ categories.next_page_number }}" aria-label="Next">
+            &raquo;
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&raquo;</span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+
 {% include 'partials/modals/project_category/add_project_category.html' %}
 {% endblock %}

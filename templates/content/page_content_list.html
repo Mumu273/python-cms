@@ -189,5 +189,43 @@
   Menu does not exist.
 </div>
 {% endif %}
+  <!-- Pagination Controls -->
+{% if contents.has_other_pages %}
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if contents.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ contents.previous_page_number }}" aria-label="Previous">
+            &laquo;
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&laquo;</span>
+        </li>
+      {% endif %}
+
+      {% for i in contents.paginator.page_range %}
+        {% if contents.number == i %}
+          <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+        {% else %}
+          <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+        {% endif %}
+      {% endfor %}
+
+      {% if contents.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ projects.next_page_number }}" aria-label="Next">
+            &raquo;
+          </a>
+        </li>
+      {% else %}
+        <li class="page-item disabled">
+          <span class="page-link">&raquo;</span>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
 
 {% endblock %}
