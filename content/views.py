@@ -18,6 +18,7 @@ from django import forms
 import json
 from external.generator.field_generator import generate_dynamic_form
 from external.get_content_dict import get_content_value
+from language.models import Language
 
 
 @login_required
@@ -26,6 +27,7 @@ def add_content_data(request, menu_id):
     form_single = form_group = None
     menu = get_object_or_404(Menu, id=menu_id)
     components = ComponentMapping.objects.filter(is_active=True)
+    languages = Language.objects.all()
     if request.method == 'POST':
         post_single = {}
         post_group = {}
@@ -34,6 +36,8 @@ def add_content_data(request, menu_id):
         group_list = []
         valid_group = True
         none_removed_files_group_dict = {}
+        lang = Language.objects.filter(id=request.POST.get('lang', None)).first()
+
         component_id = request.GET.get("component_id") or request.POST.get("component_id")
         component = components.filter(id=component_id).first()
 
@@ -101,6 +105,7 @@ def add_content_data(request, menu_id):
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
+                    lang=lang,
                     is_active = True,
                     defaults={
                         "data_single": content_data_single or None,
@@ -131,8 +136,8 @@ def add_content_data(request, menu_id):
         'components': components,
         'component': component,
         'menu': menu,
+        'languages': languages
     })
-
 
 @login_required
 def update_content_data(request, content_id):
