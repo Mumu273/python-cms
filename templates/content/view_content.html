@@ -44,7 +44,7 @@
     <i class="fas fa-file-alt me-2 text-secondary"></i>{{ component.component_name }} Content(s)
   </h4>
 
-  <form id="updateContentForm" method="POST" enctype="multipart/form-data">
+  <form id="viewContentForm" method="GET" enctype="multipart/form-data">
     {% csrf_token %}
 
     <div class="mb-4">
@@ -94,8 +94,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const contentId = "{{ content.id|default:'' }}";
   const componentId = "{{ component.id }}";
   const menuId = "{{ menu.id }}";
-  const submitBtn = document.getElementById('updateSubmitBtn');
-  const form = document.getElementById('updateContentForm');
+  const form = document.getElementById('viewContentForm');
 
   function attachFilePreview(input) {
     input.addEventListener('change', function () {
