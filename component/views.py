@@ -13,8 +13,13 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 @login_required
 def component_mapping_list(request):
-    component_mapping_qs = ComponentMapping.objects.filter(is_active=True)
+    component_mapping_qs = ComponentMapping.objects.all()
     projects = Project.objects.all()
+    show_trash = request.GET.get('show') == 'trash'
+    if not show_trash:
+        component_mapping_qs = component_mapping_qs.filter(is_active=True)
+    else:
+        component_mapping_qs = component_mapping_qs.filter(is_active=False)
     paginator = Paginator(component_mapping_qs, 3)  # 10 items per page
 
     page = request.GET.get("page")
@@ -39,6 +44,7 @@ def component_mapping_list(request):
         "projects": projects,
         "form": form,
         "active_filter": filter_type,
+        "show_trash": show_trash
     }
     return render(request, 'component/component_mapping.html', context)
 
