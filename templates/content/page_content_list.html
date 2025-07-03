@@ -48,7 +48,7 @@
 
 <!-- Header with Breadcrumb -->
 <div class="d-flex align-items-start justify-content-between mb-4">
-  <h4 class="fw-semibold mb-0">Page Content List</h4>
+<!--  <h4 class="fw-semibold mb-0">Page Content List</h4>-->
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb mb-0 p-0">
       <li class="breadcrumb-item">
@@ -74,8 +74,8 @@
 {% if menu %}
 <div class="d-flex align-items-start justify-content-between mb-4 add-content">
   <div>
-    <h4 class="fw-bold mb-1">Contents for {{ menu.menu_title }}</h4>
-    <p class="text-muted mb-0">Manage content items for this menu section</p>
+    <h4 class="fw-bold mb-1">{{ menu.menu_title }} Contents</h4>
+<!--    <p class="text-muted mb-0">Manage content items for this menu section</p>-->
   </div>
 
   <a href="{% url 'add_content_data' menu.id %}" class="btn" style="background-color: #ff5722; color: white">
