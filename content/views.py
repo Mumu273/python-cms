@@ -296,8 +296,12 @@ def update_content_data(request, content_id):
 
 @login_required
 def content_data_list(request, menu_id):
+    languages = Language.objects.all()
     menu_obj = get_object_or_404(Menu, id=menu_id)
     content_qs = ContentData.objects.filter(menu=menu_id, is_active=True)
+
+    if request.GET.get("lang"):
+        content_qs = content_qs.filter(lang=request.GET.get("lang"))
 
     # Get all available components for the dropdown
     components = ComponentMapping.objects.all().order_by('component_name')
@@ -305,7 +309,8 @@ def content_data_list(request, menu_id):
     context = {
         "menu": menu_obj,
         "contents": content_qs,
-        "components": components
+        "components": components,
+        "languages": languages
     }
     return render(request, "content/page_content_list.html", context)
 

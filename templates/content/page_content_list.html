@@ -81,7 +81,23 @@
   <a href="{% url 'add_content_data' menu.id %}" class="btn" style="background-color: #ff5722; color: white">
     <i class="fas fa-plus-circle me-1"></i> Add Content
   </a>
+
 </div>
+<div>
+  <!-- Language Filter -->
+  <div class="mb-3">
+    <form method="get" class="d-flex align-items-center gap-2">
+      <select id="lang" name="lang" class="form-select" style="width: auto;" onchange="this.form.submit()">
+        <option value="">All Languages</option>
+        {% for lang in languages %}
+          <option value="{{ lang.id }}" {% if request.GET.lang == lang.id|stringformat:"s" %}selected{% endif %}>
+            {{ lang.name }} ({{ lang.code }})
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
 
 <!-- Content Table -->
 <div class="content-card">
@@ -156,12 +172,12 @@
     <div class="empty-state">
       <i class="fas fa-file-alt mb-3" style="font-size: 3rem; color: #6c757d"></i>
       <h5 class="mb-3">No content found</h5>
-      <p class="text-muted mb-4">
-        There are no content items for "<strong>{{ menu.menu_title }}</strong>" yet.
-      </p>
-      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addContentModal">
-        <i class="fas fa-plus-circle me-1"></i> Create First Content
-      </button>
+<!--      <p class="text-muted mb-4">-->
+<!--        There are no content items for "<strong>{{ menu.menu_title }}</strong>" yet.-->
+<!--      </p>-->
+<!--      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addContentModal">-->
+<!--        <i class="fas fa-plus-circle me-1"></i> Create First Content-->
+<!--      </button>-->
     </div>
   {% endif %}
 </div>
