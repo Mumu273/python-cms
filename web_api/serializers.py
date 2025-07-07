@@ -11,6 +11,7 @@ class ComponentSerializer(serializers.ModelSerializer):
         exclude = exclude_list
 
 class ContentDataSerializer(serializers.ModelSerializer):
+    lang = serializers.CharField(source='lang.name')
     # component = serializers.SerializerMethodField()
     #
     # def get_component(self, obj):
@@ -34,6 +35,7 @@ class MenuSerializer(serializers.ModelSerializer):
             content = content_qs.filter(component=component.id)
             component_dict = {
                 "component_name": component.component_name,
+                "component_type": f"{component.project.full_name} based component" if component.project else "Global Component",
                 "content": ContentDataSerializer(content, many=True).data
             }
             component_list.append(component_dict)
@@ -60,12 +62,13 @@ class MenuSerializer(serializers.ModelSerializer):
         exclude = exclude_list + ['project']
 
 class ProjectSerializer(serializers.ModelSerializer):
-    # menu = serializers.SerializerMethodField()
-    #
-    # def get_menu(self, obj):
-    #     queryset = Menu.objects.filter(project=obj.id, is_published=True)
-    #     content = self.context
-    #     return MenuSerializer(queryset, many=True, context=content['request']).data
+    category = serializers.CharField(source='category.category_name')
+    menu = serializers.SerializerMethodField()
+
+    def get_menu(self, obj):
+        queryset = Menu.objects.filter(project=obj.id, is_published=True)
+        content = self.context
+        return MenuSerializer(queryset, many=True, context=content['request']).data
 
 
     class Meta:
