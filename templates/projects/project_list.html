@@ -159,7 +159,7 @@
         {% endif %}
       </div>
     </div>
-    {% with project=project %}
+    {% with project=project categories=categories %}
       {% include 'partials/modals/delete_project_modal.html' %}
       {% include 'partials/modals/update_project_modal.html' %}
     {% endwith %}

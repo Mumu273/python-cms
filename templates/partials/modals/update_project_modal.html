@@ -23,6 +23,27 @@
              enctype="multipart/form-data"
            >
              {% csrf_token %}
+             <!-- Select Category (Styled as Before) -->
+              <div class="mb-3">
+                <label for="categorySelect" class="form-label fw-semibold">
+                  <i class="fas fa-puzzle-piece me-1"></i>Select Category
+                </label>
+                <select class="form-select" id="categorySelect" name="category" required>
+                  <option value="">{% if project.category.category_name %} {{ project.category.category_name }} {% else %} Select Category {% endif %}</option>
+                  {% for category in project_category %}
+                    <option value="{{ category.id }}">
+                      {{ category.category_name }}
+                      {% if category.description %}
+                        - {{ category.description|truncatechars:50 }}
+                      {% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="form-text">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Select the category type for this project
+                </div>
+              </div>
              <div class="mb-3">
                <label for="full_name_{{ project.id }}" class="form-label">Project Full Name</label>
                <input

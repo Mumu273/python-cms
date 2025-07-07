@@ -8,13 +8,6 @@ from .form import ProjectForm, ProjectCategoryForm
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
-# @login_required
-# def project_category_list(request):
-#     categories = ProjectCategory.objects.filter(is_active=True)
-#     form = ProjectCategoryForm()
-#     context = {"categories": categories, "form": form}
-#     return render(request, "projects/project_list.html", context)
-
 
 @login_required
 def project_category_list(request):
@@ -153,6 +146,7 @@ def add_project(request):
 @login_required
 def update_project(request, project_id):
     project = get_object_or_404(Project, id=project_id)
+    project_category = ProjectCategory.objects.filte(is_active=True)
 
     if request.method == 'POST':
         form = ProjectForm(request.POST, request.FILES, instance=project)
@@ -165,7 +159,13 @@ def update_project(request, project_id):
     else:
         form = ProjectForm(instance=project)
 
-    return render(request, 'partials/modals/update_project_modal.html', {'form': form, 'project': project})
+    context = {
+                'form': form,
+                'project': project,
+                'project_category': project_category
+              }
+
+    return render(request, 'partials/modals/update_project_modal.html', context)
 
 
 @login_required
