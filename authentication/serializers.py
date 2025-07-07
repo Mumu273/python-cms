@@ -41,10 +41,8 @@ class CustomTokenObtainPairSerializer(serializers.Serializer):
         refresh['api_key'] = project.api_key
 
         return {
-            'refresh': str(refresh),
             'access': str(refresh.access_token),
-            'user_id': user.id,
-            'project_id': project.id
+            'refresh': str(refresh),
         }
 
 class LogoutSerializer(serializers.Serializer):
