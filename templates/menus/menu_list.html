@@ -38,16 +38,26 @@
 </div>
 
 <div class="d-flex align-items-start justify-content-between mb-4 add-menu">
-  <h4 class="fw-bold mb-0">Menus</h4>
-  <button
-    class="btn"
-    type="button"
-    data-bs-toggle="modal"
-    data-bs-target="#addMenuModal"
-    style="background-color: #ff5722; color: white"
-  >
-    <i class="fas fa-plus-circle me-1"></i> Add Menu
-  </button>
+<!--  <h4 class="fw-bold mb-0">Menus</h4>-->
+  <h4 class="fw-bold mb-0">
+    {% if show_trash %}Deleted Menus{% else %}Menus{% endif %}
+  </h4>
+   <div class="d-flex gap-2">
+    <button
+      class="btn"
+      type="button"
+      data-bs-toggle="modal"
+      data-bs-target="#addMenuModal"
+      style="background-color: #ff5722; color: white"
+    >
+      <i class="fas fa-plus-circle me-1"></i> Add Menu
+    </button>
+    <a href="{% if show_trash %}{% url 'menu_list' project.id %}{% else %}?show=trash{% endif %}"
+         class="btn {% if show_trash %}btn-outline-secondary{% else %}btn-outline-danger{% endif %}">
+        <i class="fas {% if show_trash %}fa-arrow-left{% else %}fa-trash{% endif %} me-1"></i>
+        {% if show_trash %}Back to Active{% else %}Trash{% endif %}
+    </a>
+   </div>
 </div>
 <div class="table-responsive shadow-sm w-100">
   <table class="table table-hover mb-0">

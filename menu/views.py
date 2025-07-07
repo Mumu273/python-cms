@@ -11,7 +11,12 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 @login_required
 def menu_list_view(request, project_id):
     project = get_object_or_404(Project, id=project_id)
-    menu_qs = Menu.objects.filter(project=project, is_active=True)
+    menu_qs = Menu.objects.filter(project=project)
+    show_trash = request.GET.get('show') == 'trash'
+    if not show_trash:
+        menu_qs = menu_qs.filter(is_active=True)
+    else:
+        menu_qs = menu_qs.filter(is_active=False)
     paginator = Paginator(menu_qs, 10)  # 10 items per page
 
     page = request.GET.get("page")
@@ -24,7 +29,8 @@ def menu_list_view(request, project_id):
 
     context = {
         "menus": menu_qs,
-        "project": project
+        "project": project,
+        "show_trash": show_trash
     }
     return render(request, "menus/menu_list.html", context)
 
