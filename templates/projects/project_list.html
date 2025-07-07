@@ -46,10 +46,10 @@
       class="btn"
       type="button"
       data-bs-toggle="modal"
-      data-bs-target="#addProjectCategoryModal"
+      data-bs-target="#addProjectModal"
       style="background-color: #ff5722; color: white"
     >
-      <i class="fas fa-plus-circle me-1"></i> Add Project Category
+      <i class="fas fa-plus-circle me-1"></i> Add Project
     </button>
 
     <a href="{% if show_trash %}{% url 'project_list' %}{% else %}?show=trash{% endif %}"
@@ -134,7 +134,7 @@
             <button
               type="button"
               class="btn btn-sm btn-outline-success border-0"
-              onclick="#"
+              onclick="window.location.href='{% url 'recover_deleted' model_name project.id %}'"
               title="Recover"
             >
               <i class="fas fa-undo-alt"></i>
@@ -168,7 +168,7 @@
   {% else %}
   <div class="col-12">
     <div class="alert alert-info">
-      No projects found. Click "Add Project" to create your first project.
+      No projects found.
     </div>
   </div>
   {% endif %}

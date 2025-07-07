@@ -8,9 +8,10 @@ from content.models import *
 from django.http import HttpResponse, HttpResponseBadRequest
 
 def recover_deleted(request, model_name, obj_id):
-    if model_name == Project.__class__.__name__:
+    if model_name.lower() == "project":
         project = Project.objects.filter(id=obj_id).first()
         project.is_active = True
         project.save()
-        return redirect('project_category_list')
-    return None
+        return redirect('project_list')
+    else:
+        messages.error(request, "There was an error with your request.")

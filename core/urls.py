@@ -48,6 +48,7 @@ urlpatterns = (
         path("user/", include('user.urls')),
         path("web_api/", include('web_api.urls')),
         path("sidebar/", include('sidebar.urls')),
+        path("recover/", include('recover_deleted.urls')),
     ]
     + swagger_urlpatterns
     + api_urlpatterns
