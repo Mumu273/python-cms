@@ -85,32 +85,64 @@
           {% endif %}
         </td>
         <td class="text-center py-3">
-          <a
-            href="/content/content_data_list/{{ menu.id }}/"
-            class="btn btn-sm btn-outline-secondary border-0"
-            data-bs-toggle="tooltip"
-            title="Manage Content"
-          >
-            <i class="fas fa-cog"></i>
-          </a>
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-primary border-0"
-            data-bs-toggle="modal"
-            data-bs-target="#updateMenuModal{{ menu.id }}"
-            title="Edit"
-          >
-            <i class="fas fa-edit"></i>
-          </button>
-          <button
-              type="button"
-              class="btn text-muted p-0"
-              data-bs-toggle="modal"
-              data-bs-target="#deleteMenuModal{{ menu.id }}"
-              title="Delete Project"
+          {% if not show_trash %}
+            <a
+              href="/content/content_data_list/{{ menu.id }}/"
+              class="btn btn-sm btn-outline-secondary border-0"
+              data-bs-toggle="tooltip"
+              title="Manage Content"
             >
-              <i class="fas fa-trash-alt"></i>
+              <i class="fas fa-cog"></i>
+            </a>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary border-0"
+              data-bs-toggle="modal"
+              data-bs-target="#updateMenuModal{{ menu.id }}"
+              title="Edit"
+            >
+              <i class="fas fa-edit"></i>
             </button>
+            <button
+                type="button"
+                class="btn text-muted p-0"
+                data-bs-toggle="modal"
+                data-bs-target="#deleteMenuModal{{ menu.id }}"
+                title="Delete Project"
+              >
+                <i class="fas fa-trash-alt"></i>
+              </button>
+          {% else %}
+              <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary border-0"
+                  data-bs-toggle="modal"
+                  data-bs-target="#updateProjectCategoryModal{{ category.id }}"
+                  title="Edit"
+                >
+                  <i class="fas fa-edit"></i>
+                </button>
+
+                <!-- Delete Button -->
+                <button
+                  type="button"
+                  class="btn text-muted p-0"
+                  data-bs-toggle="modal"
+                  data-bs-target="#deleteProjectCategoryModal{{ category.id }}"
+                  title="Delete"
+                >
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+                <!-- Recover Button -->
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-success border-0"
+                  onclick="recoverCategory({{ category.id }})"
+                  title="Recover"
+                >
+                  <i class="fas fa-undo-alt"></i>
+                </button>
+          {% endif %}
         </td>
       </tr>
       <!-- Include update modal for each menu -->

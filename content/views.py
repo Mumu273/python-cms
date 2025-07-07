@@ -291,7 +291,12 @@ def update_content_data(request, content_id):
 def content_data_list(request, menu_id):
     languages = Language.objects.all()
     menu_obj = get_object_or_404(Menu, id=menu_id)
-    content_qs = ContentData.objects.filter(menu=menu_id, is_active=True)
+    content_qs = ContentData.objects.filter(menu=menu_id)
+    show_trash = request.GET.get('show') == 'trash'
+    if not show_trash:
+        content_qs = content_qs.filter(is_active=True)
+    else:
+        content_qs = content_qs.filter(is_active=False)
     paginator = Paginator(content_qs, 10)  # 10 items per page
 
     page = request.GET.get("page")
@@ -312,7 +317,8 @@ def content_data_list(request, menu_id):
         "menu": menu_obj,
         "contents": content_qs,
         "components": components,
-        "languages": languages
+        "languages": languages,
+        "show_trash": show_trash
     }
     return render(request, "content/page_content_list.html", context)
 
@@ -663,7 +669,6 @@ def view_component_form(request, component_id, content_id):
             'success': False,
             'error': str(e)
         })
-
 
 @login_required
 def view_content(request, content_id):
