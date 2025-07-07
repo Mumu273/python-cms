@@ -19,6 +19,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 @login_required
 def project_category_list(request):
     categories = ProjectCategory.objects.all()
+    model_name = "ProjectCategory"
     show_trash = request.GET.get('show') == 'trash'
     if not show_trash:
         categories = categories.filter(is_active=True)
@@ -37,7 +38,8 @@ def project_category_list(request):
     context = {
         "categories": categories,
         "form": form,
-        "show_trash": show_trash
+        "show_trash": show_trash,
+        "model_name": model_name
     }
     return render(request, "project_category/project_category_list.html", context)
 

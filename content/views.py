@@ -293,6 +293,7 @@ def content_data_list(request, menu_id):
     menu_obj = get_object_or_404(Menu, id=menu_id)
     content_qs = ContentData.objects.filter(menu=menu_id)
     show_trash = request.GET.get('show') == 'trash'
+    model_name = "Content"
     if not show_trash:
         content_qs = content_qs.filter(is_active=True)
     else:
@@ -318,7 +319,8 @@ def content_data_list(request, menu_id):
         "contents": content_qs,
         "components": components,
         "languages": languages,
-        "show_trash": show_trash
+        "show_trash": show_trash,
+        "model_name": model_name
     }
     return render(request, "content/page_content_list.html", context)
 

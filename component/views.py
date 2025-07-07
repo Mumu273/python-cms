@@ -16,6 +16,7 @@ def component_mapping_list(request):
     component_mapping_qs = ComponentMapping.objects.all()
     projects = Project.objects.all()
     show_trash = request.GET.get('show') == 'trash'
+    model_name = "Component"
     if not show_trash:
         component_mapping_qs = component_mapping_qs.filter(is_active=True)
     else:
@@ -44,7 +45,8 @@ def component_mapping_list(request):
         "projects": projects,
         "form": form,
         "active_filter": filter_type,
-        "show_trash": show_trash
+        "show_trash": show_trash,
+        "model_name": model_name
     }
     return render(request, 'component/component_mapping.html', context)
 

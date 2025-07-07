@@ -137,7 +137,7 @@
                 <button
                   type="button"
                   class="btn btn-sm btn-outline-success border-0"
-                  onclick="recoverCategory({{ category.id }})"
+                  onclick="window.location.href='{% url 'recover_deleted' model_name menu.id %}'"
                   title="Recover"
                 >
                   <i class="fas fa-undo-alt"></i>
