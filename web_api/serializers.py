@@ -60,15 +60,15 @@ class MenuSerializer(serializers.ModelSerializer):
         exclude = exclude_list + ['project']
 
 class ProjectSerializer(serializers.ModelSerializer):
-    menu = serializers.SerializerMethodField()
-
-    def get_menu(self, obj):
-        queryset = Menu.objects.filter(project=obj.id, is_published=True)
-        content = self.context
-        return MenuSerializer(queryset, many=True, context=content['request']).data
+    # menu = serializers.SerializerMethodField()
+    #
+    # def get_menu(self, obj):
+    #     queryset = Menu.objects.filter(project=obj.id, is_published=True)
+    #     content = self.context
+    #     return MenuSerializer(queryset, many=True, context=content['request']).data
 
 
     class Meta:
         model = Project
-        exclude = exclude_list
+        exclude = exclude_list + ["api_key", "secret_key"]
 

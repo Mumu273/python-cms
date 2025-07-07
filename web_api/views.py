@@ -18,12 +18,9 @@ class ProjectAPIView(ReadOnlyModelViewSet):
     authentication_classes = [JWTAuthentication]
     lookup_field = 'id'
 
-    def get_queryset(self, project_code):
+    def get_queryset(self):
         queryset = self.model_class.objects.all()
-        for obj in queryset:
-            if obj.project_code == project_code:
-                return obj
-        return None
+        return queryset
 
 
     def get_serializer_class(self):
@@ -31,10 +28,11 @@ class ProjectAPIView(ReadOnlyModelViewSet):
         return serializer_class
 
     def list(self, request, *args, **kwargs):
-        queryset = self.get_queryset(project_code=kwargs['project_code'])
+        queryset = self.get_queryset()
+        obj = queryset.filter(project_code__icontains=kwargs['project_code']).first()
         serializer_class = self.get_serializer_class()
         data = {
-            kwargs['project_code']: serializer_class(queryset, many=False, context={'request': self.request}).data
+            kwargs['project_code']: serializer_class(obj, many=False, context={'request': self.request}).data
         }
         return Response(data, status=status.HTTP_200_OK)
 
