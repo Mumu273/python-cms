@@ -74,13 +74,22 @@
 {% if menu %}
 <div class="d-flex align-items-start justify-content-between mb-4 add-content">
   <div>
-    <h4 class="fw-bold mb-1">{{ menu.menu_title }} Contents</h4>
+<!--    <h4 class="fw-bold mb-1">{{ menu.menu_title }} Contents</h4>-->
+    <h4 class="fw-bold mb-0">
+    {% if show_trash %}Deleted Contents{% else %}Contents{% endif %}
+    </h4>
 <!--    <p class="text-muted mb-0">Manage content items for this menu section</p>-->
   </div>
-
-  <a href="{% url 'add_content_data' menu.id %}" class="btn" style="background-color: #ff5722; color: white">
-    <i class="fas fa-plus-circle me-1"></i> Add Content
-  </a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'add_content_data' menu.id %}" class="btn" style="background-color: #ff5722; color: white">
+      <i class="fas fa-plus-circle me-1"></i> Add Content
+    </a>
+    <a href="{% if show_trash %}{% url 'content_data_list' menu.id %}{% else %}?show=trash{% endif %}"
+         class="btn {% if show_trash %}btn-outline-secondary{% else %}btn-outline-danger{% endif %}">
+        <i class="fas {% if show_trash %}fa-arrow-left{% else %}fa-trash{% endif %} me-1"></i>
+        {% if show_trash %}Back to Active{% else %}Trash{% endif %}
+    </a>
+  </div>
 
 </div>
 <div>
@@ -137,26 +146,57 @@
             </td>
             <td class="text-center py-3">
               <div class="action-buttons">
-                <a
-                  href="{% url 'view_content_data' content.id %}"
-                  class="btn btn-sm btn-outline-secondary border-0"
-                  title="View"
-                >
-                  <i class="fas fa-eye"></i>
-                </a>
-                <a
-                  href="{% url 'update_content_data' content.id %}"
-                  class="btn btn-sm btn-outline-primary border-0"
-                  title="Edit"
-                >
-                  <i class="fas fa-edit"></i>
-                </a>
-                <button class="btn btn-sm btn-outline-danger border-0"
-                        data-bs-toggle="modal"
-                        data-bs-target="#deleteContentModal{{ content.id }}"
-                        title="Delete">
-                  <i class="fas fa-trash"></i>
-                </button>
+                {% if not show_trash %}
+                  <a
+                    href="{% url 'view_content_data' content.id %}"
+                    class="btn btn-sm btn-outline-secondary border-0"
+                    title="View"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <a
+                    href="{% url 'update_content_data' content.id %}"
+                    class="btn btn-sm btn-outline-primary border-0"
+                    title="Edit"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <button class="btn btn-sm btn-outline-danger border-0"
+                          data-bs-toggle="modal"
+                          data-bs-target="#deleteContentModal{{ content.id }}"
+                          title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                {% else %}
+                  <a
+                    href="{% url 'view_content_data' content.id %}"
+                    class="btn btn-sm btn-outline-secondary border-0"
+                    title="View"
+                  >
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <a
+                    href="{% url 'update_content_data' content.id %}"
+                    class="btn btn-sm btn-outline-primary border-0"
+                    title="Edit"
+                  >
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <button class="btn btn-sm btn-outline-danger border-0"
+                          data-bs-toggle="modal"
+                          data-bs-target="#deleteContentModal{{ content.id }}"
+                          title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success border-0"
+                    onclick="recoverCategory({{ category.id }})"
+                    title="Recover"
+                  >
+                    <i class="fas fa-undo-alt"></i>
+                  </button>
+                {% endif %}
               </div>
             </td>
           </tr>
