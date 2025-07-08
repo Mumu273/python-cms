@@ -28,6 +28,7 @@ def add_content_data(request, menu_id):
         files_group = {}
         group_list = []
         valid_group = True
+        files_group_multi = MultiValueDict()
         none_removed_files_group_dict = {}
         lang = Language.objects.filter(id=request.POST.get('lang', None)).first()
 
@@ -60,6 +61,7 @@ def add_content_data(request, menu_id):
         if DynamicFormClassSingle:
             form_single = DynamicFormClassSingle(request.POST, files_single)
         if DynamicFormClassGroup:
+            data = {}
             if len(post_group) != 0 and len(files_group) != 0:
                 first_key = next(iter(post_group))
                 first_value = post_group[first_key]
@@ -69,7 +71,6 @@ def add_content_data(request, menu_id):
                         **{k: v[i] for k, v in post_group.items()},
                         **{k: v[i] for k, v in files_group.items()}
                     }
-                    files_group_multi = MultiValueDict()
                     for key, files in none_removed_files_group_dict.items():
                         for file in files:
                             files_group_multi.appendlist(key, file)
@@ -77,7 +78,40 @@ def add_content_data(request, menu_id):
                     valid_group = form_group.is_valid()
                     if valid_group:
                         group_list.append(data)
-                form_group.cleaned_data = group_list
+                        form_group.cleaned_data = group_list
+            elif len(post_group) == 0 and len(files_group) != 0:
+                first_key = next(iter(files_group))
+                first_value = files_group[first_key]
+
+                for i in range(0, len(first_value)):
+                    data = {
+                        **{k: v[i] for k, v in files_group.items()}
+                    }
+                    for key, files in none_removed_files_group_dict.items():
+                        for file in files:
+                            files_group_multi.appendlist(key, file)
+                    form_group = DynamicFormClassGroup(request.POST, files_group_multi)
+                    valid_group = form_group.is_valid()
+                    if valid_group:
+                        group_list.append(data)
+                        form_group.cleaned_data = group_list
+            elif len(post_group) != 0 and len(files_group) == 0:
+                first_key = next(iter(post_group))
+                first_value = post_group[first_key]
+
+                for i in range(0, len(first_value)):
+                    data = {
+                        **{k: v[i] for k, v in post_group.items()},
+                    }
+                    for key, files in none_removed_files_group_dict.items():
+                        for file in files:
+                            files_group_multi.appendlist(key, file)
+                    form_group = DynamicFormClassGroup(request.POST, files_group_multi)
+                    valid_group = form_group.is_valid()
+                    if valid_group:
+                        group_list.append(data)
+                        form_group.cleaned_data = group_list
+
         valid_single = form_single.is_valid() if form_single else True
 
         if valid_single and valid_group:
