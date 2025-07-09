@@ -13,6 +13,7 @@ from external.get_content_dict import get_content_value
 from language.models import Language
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from external.generator.group_cleaned_data_generator import get_cleaned_data
+from django.forms.widgets import FileInput
 
 
 @login_required
@@ -130,7 +131,6 @@ def update_content_data(request, content_id):
     DynamicFormClassSingle = DynamicFormClassGroup = None
     form_single = form_group = None
 
-    # Generate form classes
     if component.component_property_single:
         DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
 
@@ -142,7 +142,6 @@ def update_content_data(request, content_id):
         post_group = {}
         files_single = {}
         files_group = {}
-        values = []
         valid_group = True
         existing_group = {}
         existing_single = {}
@@ -153,7 +152,6 @@ def update_content_data(request, content_id):
         component_id = request.GET.get("component_id") or request.POST.get("component_id")
         component = components.filter(id=component_id).first()
 
-        # Generate form classes
         if component.component_property_single:
             DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
 
@@ -162,59 +160,58 @@ def update_content_data(request, content_id):
 
         for key in request.POST:
             if key.startswith("group__"):
-                values = request.POST.getlist(key)
-                post_group[key.replace("group__", "")] = values
+                post_group[key.replace("group__", "")] = request.POST.getlist(key)
             elif key.startswith("existing__group__"):
-                ex_values = request.POST.getlist(key)
-                existing_group[key.replace("existing__group__", '')] = ex_values
-            # elif key.startswith("existing_") and "group__" not in key:
-            #     existing_single[key.replace("existing_", "")] = request.POST.getlist(key)
+                existing_group[key.replace("existing__group__", '')] = request.POST.getlist(key)
+            elif key.startswith("existing_"):
+                existing_single[key.replace("existing_", "")] = request.POST.get(key)
             else:
                 post_single[key] = request.POST[key]
 
-        for key, value in post_group.items():
-            for ex_key, ex_value in existing_group.items():
-                if key == ex_key:
-                    values.clear()
-                    values = [
-                        l2 if "none" in l1 and "none" not in l2 else l1
-                        for l1, l2 in zip(value, ex_value)
-                    ]
-                    post_group[key] = values
+        # for key in post_single.keys():
+        #     if key in existing_single.keys() and existing_single[key] and not post_single[key]:
+        #         post_single[key] = existing_single[key]
 
-        # for key, value in post_single:
-        #     for ex_key, ex_value in existing_single:
-        #         if key == ex_key:
-        #             values.clear()
-        #             values = [
-        #                 l2 if "none" in l1 and "none" not in l2 else l1
-        #                 for l1, l2 in zip(value, ex_value)
-        #             ]
+        for key in post_group:
+            if key in existing_group:
+                updated_values = []
+                for l1, l2 in zip(post_group[key], existing_group[key]):
+                    updated_values.append(l2 if (not l1 or "none" in l1) and l2 else l1)
+                post_group[key] = updated_values
 
         for key in request.FILES:
-            # if key.startswith("group__"):
-            #     for item in request.Files[key]:
-            #         if item.name.startswith("none"):
-            #             if key.split("_")[-1] ==
-            # if key.startswith("existing__group__"):
-            #     pass
-
             if key.startswith("group__"):
                 files = request.FILES.getlist(key)
-                none_removed_files = [file for file in files if not file.name.startswith("none")]
-                files_group[key.replace("group__", "")] = files
-                none_removed_files_group_dict[key.replace("group__", "")] = none_removed_files
+                new_files = []
+                for index, file in enumerate(files):
+                    if file.name.startswith("none"):
+                        group_field_name = key.replace("group__", "")
+                        existing_list = existing_group.get(group_field_name, [])
+                        if index < len(existing_list):
+                            file_url = existing_list[index]
+                            new_files.append(file_url)
+                        else:
+                            new_files.append(file)
+                    else:
+                        new_files.append(file)
+                files_group[key.replace("group__", "")] = new_files
+                none_removed_files_group_dict[key.replace("group__", "")] = [f for f in new_files if not isinstance(f, str)]
             else:
-                files_single[key] = request.FILES[key] if not f"existing_{key}" in request.POST.keys() and not request.POST[f"existing_{key}"] else request.POST[f"existing_{key}"]
+                if key in request.FILES:
+                    files_single[key] = request.FILES[key]
+                elif f"existing_{key}" in request.POST:
+                    existing_value = request.POST.get(f"existing_{key}")
+                    if existing_value:
+                        files_single[key] = existing_value
 
         if DynamicFormClassSingle:
-            form_single = DynamicFormClassSingle(request.POST, files_single)
+            form_single = DynamicFormClassSingle(post_single, files_single)
         if DynamicFormClassGroup:
-            form_group = get_cleaned_data(post_group, files_group, none_removed_files_group_dict, DynamicFormClassGroup,
-                                          request)
-        valid_single = form_single.is_valid() if form_single else True
+            form_group = get_cleaned_data(post_group, files_group, none_removed_files_group_dict, DynamicFormClassGroup, request)
 
-        if valid_single and valid_group:
+        valid_single = form_single.is_valid()
+
+        if valid_single and form_group:
             content_data_single = {}
             content_data_group_list = []
 
@@ -228,6 +225,7 @@ def update_content_data(request, content_id):
                     for key, value in item.items():
                         content_data_group[key] = get_content_value(request, value)
                     content_data_group_list.append(content_data_group)
+
             try:
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
@@ -244,7 +242,6 @@ def update_content_data(request, content_id):
             except Exception as e:
                 messages.error(request, f"Error saving content: {str(e)}")
         else:
-            # Handle individual form errors
             for form in [form_single, form_group]:
                 if form:
                     for field, errors in form.errors.items():
@@ -266,9 +263,7 @@ def update_content_data(request, content_id):
             'languages': languages
         })
 
-    # Fallback render
-    return render(request, 'content/update_content.html',
-                  {'menu': menu, 'components': components})
+    return render(request, 'content/update_content.html', {'menu': menu, 'components': components})
 
 @login_required
 def content_data_list(request, menu_id):
@@ -378,22 +373,17 @@ def get_component_form(request, component_id):
 
 @login_required
 def get_component_form_update(request, component_id, content_id):
-    """
-    AJAX endpoint to return pre-filled form fields for updating content
-    AND an empty group form template for adding new groups cleanly.
-    """
     try:
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
-        form_single = form_group = None
         form_html = ""
         empty_group_html = ""
+        form_single = form_group = None
 
-        # SINGLE CONTENT
+        # SINGLE CONTENT SECTION
         if component.component_property_single:
             initial_data = content.data_single.copy() if content.data_single else {}
-
             if 'language' in initial_data:
                 initial_data['language'] = content.lang.id if content.lang else None
 
@@ -406,18 +396,21 @@ def get_component_form_update(request, component_id, content_id):
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
                 value = content.data_single.get(field_name)
-
                 rendered = field.widget.render(name=field_name, value=value)
 
                 file_preview_html = ""
-                if isinstance(field, (forms.FileField, forms.ImageField)) and value:
+                if isinstance(field.widget, FileInput):
+                    existing_input_name = f"existing_{field_name}"
                     file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+
                     if file_url:
                         if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
-                            file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                            file_preview_html += f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
                         else:
-                            file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
-                        file_preview_html += f'<input type="hidden" name="existing_{field_name}" value="{file_url}">'
+                            file_preview_html += f'<br><a href="{file_url}" target="_blank">Current file</a>'
+                        file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="{file_url}">'
+                    else:
+                        file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="">'
 
                 form_html += f'''
                     <div class="mb-3">
@@ -428,7 +421,7 @@ def get_component_form_update(request, component_id, content_id):
                 '''
             form_html += '</div>'
 
-        # GROUP CONTENT
+        # GROUP CONTENT SECTION
         if component.component_property_group:
             DynamicFormGroup = generate_dynamic_form(component.component_property_group)
             form_group = DynamicFormGroup()
@@ -438,55 +431,61 @@ def get_component_form_update(request, component_id, content_id):
             form_html += '<div id="groupContentSection">'
 
             data_group = content.data_group or []
-
             for group_instance in data_group:
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
                 for field_name, field in form_group.fields.items():
                     field.widget.attrs.update({'class': 'form-control'})
-                    array_field_name = f"group__{field_name}"
+                    field_input_name = f"group__{field_name}"
                     value = group_instance.get(field_name)
-
-                    rendered = field.widget.render(name=array_field_name, value=value)
+                    rendered = field.widget.render(name=field_input_name, value=value)
 
                     file_preview_html = ""
-                    if isinstance(field, (forms.FileField, forms.ImageField)) and value:
+                    if isinstance(field.widget, FileInput):
+                        existing_input_name = f"existing__group__{field_name}"
                         file_url = value if isinstance(value, str) else getattr(value, 'url', None)
                         if file_url:
                             if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
-                                file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                                file_preview_html += f'<br><img src="{file_url}" alt="File" style="max-width: 150px;">'
                             else:
-                                file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
-                            file_preview_html += f'<input type="hidden" name="existing__group__{field_name}" value="{file_url}">'
+                                file_preview_html += f'<br><a href="{file_url}" target="_blank">Current file</a>'
+                            file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="{file_url}">'
+                        else:
+                            file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="">'
 
                     form_html += f'''
                         <div class="mb-3">
-                            <label class="form-label" for="{array_field_name}">{field.label}</label>
+                            <label class="form-label" for="{field_input_name}">{field.label}</label>
                             {rendered}
                             {file_preview_html}
                         </div>
                     '''
-                form_html += '</div>'  # end .group-wrapper
-
-            form_html += '</div>'  # end #groupContentSection
+                form_html += '</div>'
+            form_html += '</div>'
 
             form_html += """
                 <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
-            form_html += '</div>'  # end outer group section
+            form_html += '</div>'
 
-            # Empty group template for JS cloning
+            # EMPTY GROUP TEMPLATE
             empty_group_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
             for field_name, field in form_group.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
-                array_field_name = f"group__{field_name}"
-                rendered = field.widget.render(name=array_field_name, value=None)
+                field_input_name = f"group__{field_name}"
+                rendered = field.widget.render(name=field_input_name, value=None)
+
+                file_preview_html = ""
+                if isinstance(field.widget, FileInput):
+                    existing_input_name = f"existing__group__{field_name}"
+                    file_preview_html = f'<input type="hidden" name="{existing_input_name}" value="">'
 
                 empty_group_html += f'''
                     <div class="mb-3">
-                        <label class="form-label" for="{array_field_name}">{field.label}</label>
+                        <label class="form-label" for="{field_input_name}">{field.label}</label>
                         {rendered}
+                        {file_preview_html}
                     </div>
                 '''
             empty_group_html += '</div>'
@@ -504,10 +503,7 @@ def get_component_form_update(request, component_id, content_id):
         })
 
     except Exception as e:
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
+        return JsonResponse({'success': False, 'error': str(e)})
 
 @login_required
 def view_component_form(request, component_id, content_id):

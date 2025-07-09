@@ -31,4 +31,5 @@ def get_cleaned_data(post_group, files_group, none_removed_files_group_dict, gro
             group_list.append(data)
             form_group.cleaned_data = group_list
 
+
     return form_group

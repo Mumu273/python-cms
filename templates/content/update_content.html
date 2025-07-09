@@ -119,9 +119,9 @@ document.addEventListener('DOMContentLoaded', function () {
   const submitBtn = document.getElementById('updateSubmitBtn');
   const form = document.getElementById('updateContentForm');
 
-  let emptyGroupTemplate = null;  // Will hold fresh empty group form HTML
+  let emptyGroupTemplate = null;
 
-  // Add file input preview logic
+  // --- FILE PREVIEW ---
   function attachFilePreview(input) {
     input.addEventListener('change', function () {
       const file = this.files[0];
@@ -153,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Group buttons: Clear & Remove
+  // --- GROUP BUTTONS (CLEAR & REMOVE) ---
   function createGroupButtons(wrapper) {
     const groupBtns = document.createElement('div');
     groupBtns.className = 'group-btns';
@@ -176,19 +176,13 @@ document.addEventListener('DOMContentLoaded', function () {
             toRemove.remove();
           }
 
-          // Replace file input to clear files properly
           const newInput = input.cloneNode(true);
           input.parentNode.replaceChild(newInput, input);
-
-          // Reattach preview listener
           attachFilePreview(newInput);
 
-          // Clear hidden input for existing file if any
           const hiddenInputName = 'existing_' + input.name;
           const hiddenInput = localWrapper.querySelector(`input[type="hidden"][name="${hiddenInputName}"]`);
-          if (hiddenInput) {
-            hiddenInput.value = '';
-          }
+          if (hiddenInput) hiddenInput.value = '';
 
         } else {
           input.value = '';
@@ -206,27 +200,37 @@ document.addEventListener('DOMContentLoaded', function () {
     return groupBtns;
   }
 
-  // Setup group controls for existing groups
+  // --- CLONE + CLEAN NAMES ---
+  function cloneGroupBlock() {
+    if (!emptyGroupTemplate) {
+      alert("Empty group template not loaded yet.");
+      return;
+    }
+
+    const newGroupWrapper = emptyGroupTemplate.firstElementChild.cloneNode(true);
+
+    // Sanitize input names to remove accidental index brackets or suffixes
+    newGroupWrapper.querySelectorAll('input, select, textarea').forEach(input => {
+      if (input.name) {
+        input.name = input.name.replace(/\[\d+\]/g, '').replace(/_\d+$/, '');
+      }
+    });
+
+    newGroupWrapper.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
+
+    const groupBtns = createGroupButtons(newGroupWrapper);
+    newGroupWrapper.appendChild(groupBtns);
+
+    document.getElementById('groupContentSection').appendChild(newGroupWrapper);
+  }
+
+  // --- SETUP EXISTING GROUP CONTROLS ---
   function setupGroupControls() {
     const groupContentSection = document.getElementById("groupContentSection");
     const addGroupBtn = document.getElementById("addGroupContentBtn");
 
     if (groupContentSection && addGroupBtn) {
-      addGroupBtn.addEventListener("click", function () {
-        if (!emptyGroupTemplate) {
-          alert("Empty group template not loaded yet.");
-          return;
-        }
-
-        const newGroupWrapper = emptyGroupTemplate.firstElementChild.cloneNode(true);
-
-        const groupBtns = createGroupButtons(newGroupWrapper);
-        newGroupWrapper.appendChild(groupBtns);
-
-        newGroupWrapper.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
-
-        groupContentSection.appendChild(newGroupWrapper);
-      });
+      addGroupBtn.addEventListener("click", cloneGroupBlock);
     }
 
     formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
@@ -237,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Inject "none" for empty group fields (to fix backend handling)
+  // --- DUMMY FILE & "none" FIELD FILLER for group content ---
   function injectNoneValuesInGroupFields() {
     const groupWrappers = document.querySelectorAll(".group-wrapper");
 
@@ -275,7 +279,7 @@ document.addEventListener('DOMContentLoaded', function () {
           dataTransfer.items.add(file);
           input.files = dataTransfer.files;
 
-          // Remove old previews before adding new one
+          // Remove old previews
           let nextElem = input.nextElementSibling;
           while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
             const toRemove = nextElem;
@@ -299,7 +303,58 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Load initial form HTML from backend
+  // --- DUMMY FILE & "none" FIELD FILLER for single content ---
+  function injectNoneValuesInSingleFields() {
+    const inputs = document.querySelectorAll(".single-file-field");
+
+    inputs.forEach(input => {
+      if (input.type !== 'file' || input.files.length) return;
+
+      const ext = input.accept.includes('image') ? 'png' : 'txt';
+      const mime = ext === 'png' ? 'image/png' : 'text/plain';
+      const dummyContent = ext === 'png'
+        ? atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
+        : "This is a dummy file.";
+
+      let blob;
+      if (ext === 'png') {
+        const bytes = new Uint8Array(dummyContent.length);
+        for (let i = 0; i < dummyContent.length; i++) {
+          bytes[i] = dummyContent.charCodeAt(i);
+        }
+        blob = new Blob([bytes], { type: mime });
+      } else {
+        blob = new Blob([dummyContent], { type: mime });
+      }
+
+      const file = new File([blob], `none.${ext}`, { type: mime });
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      input.files = dataTransfer.files;
+
+      // Remove old previews
+      let nextElem = input.nextElementSibling;
+      while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
+        const toRemove = nextElem;
+        nextElem = nextElem.nextElementSibling;
+        toRemove.remove();
+      }
+
+      if (ext === 'png') {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.classList.add('file-preview');
+        input.insertAdjacentElement('afterend', img);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = `Auto-filled dummy file: none.${ext}`;
+        span.classList.add('file-preview');
+        input.insertAdjacentElement('afterend', span);
+      }
+    });
+  }
+
+  // --- FETCH FORM DATA ON LOAD ---
   fetch(`/content/get_component_form_update/${componentId}/${contentId}/`)
     .then(res => res.json())
     .then(data => {
@@ -307,21 +362,17 @@ document.addEventListener('DOMContentLoaded', function () {
         dynamicFormFields.classList.remove('d-none');
         formContainer.innerHTML = data.html;
 
-        // Save empty group template for adding new group entries dynamically
         emptyGroupTemplate = document.createElement('div');
         emptyGroupTemplate.innerHTML = data.empty_group_html;
 
-        // Attach file preview handlers to file inputs
         formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
-
-        // Setup group add/remove/clear buttons
         setupGroupControls();
       } else {
         formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
       }
     });
 
-  // Remove group wrapper on remove button click
+  // --- REMOVE GROUP ---
   document.addEventListener('click', function (e) {
     const cancelBtn = e.target.closest('.remove-group-btn');
     if (cancelBtn) {
@@ -335,10 +386,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
-  // Handle form submission
+  // --- SUBMIT FORM ---
   submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
     injectNoneValuesInGroupFields();
+    injectNoneValuesInSingleFields();
 
     const formData = new FormData(form);
     fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {
@@ -347,13 +399,7 @@ document.addEventListener('DOMContentLoaded', function () {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
       credentials: 'same-origin'
     })
-      .then(res => {
-        if (res.redirected) {
-          window.location.href = res.url;
-        } else {
-          return res.json();
-        }
-      })
+      .then(res => res.redirected ? window.location.href = res.url : res.json())
       .then(data => {
         if (data && data.success) {
           alert("Content updated successfully!");
