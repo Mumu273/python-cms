@@ -1,3 +1,6 @@
+from mimetypes import guess_type
+
+from django.core.files import File
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.utils.datastructures import MultiValueDict
@@ -14,6 +17,11 @@ from language.models import Language
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from external.generator.group_cleaned_data_generator import get_cleaned_data
 from django.forms.widgets import FileInput
+from urllib.parse import urlparse, unquote
+import os
+from core import settings
+from django.core.files.uploadedfile import InMemoryUploadedFile
+from io import BytesIO
 
 
 @login_required
@@ -196,13 +204,46 @@ def update_content_data(request, content_id):
                         new_files.append(file)
                 files_group[key.replace("group__", "")] = new_files
                 none_removed_files_group_dict[key.replace("group__", "")] = [f for f in new_files if not isinstance(f, str)]
-            else:
-                if key in request.FILES:
-                    files_single[key] = request.FILES[key]
-                elif f"existing_{key}" in request.POST:
-                    existing_value = request.POST.get(f"existing_{key}")
-                    if existing_value:
-                        files_single[key] = existing_value
+            elif key in request.FILES and "none" in request.FILES[key].name and f"existing_{key}" in request.POST:
+                existing_url = request.POST.get(f"existing_{key}", "").replace("\\", "/")
+                decoded_url = unquote(existing_url)
+                parsed_path = urlparse(decoded_url).path
+                clean_path = parsed_path.replace("\\", "/")
+
+                # Remove MEDIA_URL prefix if exists
+                media_url = settings.MEDIA_URL
+                relative_path = clean_path
+                if relative_path.startswith(media_url):
+                    relative_path = relative_path[len(media_url):]
+
+                # Normalize and build full path
+                relative_path = os.path.normpath(relative_path)
+                full_path = os.path.join(settings.MEDIA_ROOT, relative_path)
+
+                if os.path.isfile(full_path):
+                    try:
+                        with open(full_path, 'rb') as f:
+                            file_content = f.read()
+
+                        file_io = BytesIO(file_content)
+                        file_name = os.path.basename(full_path)
+                        content_type, _ = guess_type(full_path)
+                        content_type = content_type or 'application/octet-stream'
+                        file_size = file_io.getbuffer().nbytes
+
+                        in_memory_file = InMemoryUploadedFile(
+                            file=file_io,
+                            field_name=key,
+                            name=file_name,
+                            content_type=content_type,
+                            size=file_size,
+                            charset=None
+                        )
+
+                        files_single[key] = in_memory_file
+
+                    except FileNotFoundError:
+                        print(f"[WARNING] File not found at path: {full_path}")
 
         if DynamicFormClassSingle:
             form_single = DynamicFormClassSingle(post_single, files_single)
@@ -210,6 +251,11 @@ def update_content_data(request, content_id):
             form_group = get_cleaned_data(post_group, files_group, none_removed_files_group_dict, DynamicFormClassGroup, request)
 
         valid_single = form_single.is_valid()
+
+        if not valid_single:
+            print("[DEBUG] Form Single Errors:")
+            for field, errors in form_single.errors.items():
+                print(f" - {field}: {errors}")
 
         if valid_single and form_group:
             content_data_single = {}
@@ -227,16 +273,21 @@ def update_content_data(request, content_id):
                     content_data_group_list.append(content_data_group)
 
             try:
-                content, created = ContentData.objects.update_or_create(
-                    menu=menu,
-                    component=component,
-                    lang=lang,
-                    is_active=True,
-                    defaults={
-                        "data_single": content_data_single or None,
-                        "data_group": content_data_group_list or None,
-                    }
-                )
+                # content, created = ContentData.objects.update_or_create(
+                #     menu=menu,
+                #     component=component,
+                #     lang=lang,
+                #     is_active=True,
+                #     defaults={
+                #         "data_single": content_data_single or None,
+                #         "data_group": content_data_group_list or None,
+                #     }
+                # )
+                if content:
+                    content.lang=lang
+                    content.data_single = content_data_single or None
+                    content.data_group = content_data_group_list or None
+                    content.save()
                 messages.success(request, f"Content added successfully for {component.component_name}!")
                 return redirect('content_data_list', menu_id=menu.id)
             except Exception as e:
@@ -371,6 +422,7 @@ def get_component_form(request, component_id):
             'error': f"Error fetching component form: {str(e)}"
         })
 
+
 @login_required
 def get_component_form_update(request, component_id, content_id):
     try:
@@ -396,6 +448,11 @@ def get_component_form_update(request, component_id, content_id):
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
                 value = content.data_single.get(field_name)
+
+                # Add the class that our JS needs to target for file replacement
+                if isinstance(field.widget, FileInput):
+                    field.widget.attrs.update({'class': 'form-control single-file-field'})
+
                 rendered = field.widget.render(name=field_name, value=value)
 
                 file_preview_html = ""
@@ -496,14 +553,15 @@ def get_component_form_update(request, component_id, content_id):
             'empty_group_html': empty_group_html,
             'component_name': component.component_name,
             'fields_count': (
-                len(form_single.fields) if form_single else 0
-            ) + (
-                len(form_group.fields) if form_group else 0
-            )
+                                len(form_single.fields) if form_single else 0
+                            ) + (
+                                len(form_group.fields) if form_group else 0
+                            )
         })
 
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)})
+
 
 @login_required
 def view_component_form(request, component_id, content_id):
