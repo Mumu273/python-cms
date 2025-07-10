@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info:
+  title: Bulipe
+  version: 1.0.0
+  description: A fine product built with Django
+paths:
+  /jwt_auth/api/token/:
+    post:
+      operationId: jwt_auth_api_token_create
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomTokenObtainPair'
+          description: ''
+  /jwt_auth/api/token/refresh/:
+    post:
+      operationId: jwt_auth_api_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /jwt_auth/logout/:
+    post:
+      operationId: jwt_auth_logout_create
+      tags:
+      - Logout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      security:
+      - BearerAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logout'
+          description: ''
+  /web_api/project/:
+    get:
+      operationId: web_api_project_list
+      tags:
+      - Project
+      security:
+      - BearerAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+          description: ''
+components:
+  schemas:
+    CustomTokenObtainPair:
+      type: object
+      properties:
+        api_key:
+          type: string
+        secret_key:
+          type: string
+      required:
+      - api_key
+      - secret_key
+    CustomTokenObtainPairRequest:
+      type: object
+      properties:
+        api_key:
+          type: string
+          minLength: 1
+        secret_key:
+          type: string
+          minLength: 1
+      required:
+      - api_key
+      - secret_key
+    Logout:
+      type: object
+      properties:
+        refresh:
+          type: string
+      required:
+      - refresh
+    LogoutRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    Project:
+      type: object
+      properties:
+        category:
+          type: string
+        menu:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        domain:
+          type: string
+          nullable: true
+          maxLength: 255
+        project_code:
+          type: string
+          nullable: true
+          maxLength: 255
+        icon:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - category
+      - menu
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -8,5 +8,5 @@ router = DefaultRouter()
 
 urlpatterns = [
      path(r'', include(router.urls)),
-    path('project/<str:project_code>/', ProjectAPIView.as_view({'get': 'list'}), name='project-by-code'),
+    path('project/', ProjectAPIView.as_view({'get': 'list'}), name='project-by-code'),
  ]

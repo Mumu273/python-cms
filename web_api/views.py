@@ -28,11 +28,12 @@ class ProjectAPIView(ReadOnlyModelViewSet):
         return serializer_class
 
     def list(self, request, *args, **kwargs):
+        project_id = getattr(request.user, 'project_id', None)
         queryset = self.get_queryset()
-        obj = queryset.filter(project_code__icontains=kwargs['project_code']).first()
+        obj = queryset.filter(id=project_id).first()
         serializer_class = self.get_serializer_class()
         data = {
-            kwargs['project_code']: serializer_class(obj, many=False, context={'request': self.request}).data
+            obj.project_code: serializer_class(obj, many=False, context={'request': self.request}).data
         }
         return Response(data, status=status.HTTP_200_OK)
 

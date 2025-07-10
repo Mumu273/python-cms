@@ -143,7 +143,7 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework.authentication.BasicAuthentication",
-        # "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
         "authentication.auth_backend.ProjectJWTAuthentication",
     ),
 }
@@ -178,6 +178,7 @@ LOGIN_URL = '/login/'
 AUTHENTICATION_BACKENDS = [
     'authentication.email_backend.EmailBackend',
     'django.contrib.auth.backends.ModelBackend',
+    'authentication.auth_backend.ProjectJWTAuthentication',
 ]
 
 
@@ -246,10 +247,21 @@ SPECTACULAR_SETTINGS = {
         "deepLinking": True,
         "persistAuthorization": True,
         "docExpansion": "none",
-        # To prevent schema to be appeared uncomment the following
-        # 'defaultModelsExpandDepth': -1,
     },
     "DEFAULT_AUTO_SCHEMA": "drf_spectacular.openapi.AutoSchema",
+    'AUTHENTICATION_WHITELIST': [
+        'authentication.auth_backend.ProjectJWTAuthentication',
+    ],
+    "SECURITY": [{"BearerAuth": []}],
+    "COMPONENTS": {
+        "securitySchemes": {  # 👈 This defines the lock type
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    },
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PUBLIC": True,
     "USE_SESSION_AUTH": False,
@@ -258,6 +270,5 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_DIST": "https://cdn.jsdelivr.net/npm/swagger-ui-dist@latest",
     "SWAGGER_UI_FAVICON_HREF": STATIC_URL + "images/api.ico",
 }
-
 
 

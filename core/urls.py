@@ -15,7 +15,7 @@ from django.contrib.auth import views as auth_views
 swagger_urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
-        "api/swagger/",
+        "api/docs/",
         SpectacularSwaggerView.as_view(url_name="schema"),
         name="swagger_ui",
     ),
