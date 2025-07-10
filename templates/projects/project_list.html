@@ -144,6 +144,9 @@
         </div>
         <h5 class="card-title mt-3">{{ project.full_name }}</h5>
         <p class="text-muted mb-2">
+          Category: {{ project.category|default:"No category" }}
+        </p>
+        <p class="text-muted mb-2">
           {{ project.domain|default:"No domain" }}
         </p>
         <p class="text-muted mb-3">

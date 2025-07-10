@@ -3,6 +3,8 @@ import secrets
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+
+from external.generator.key_generator import get_keys
 from .models import Project, ProjectCategory
 from .form import ProjectForm, ProjectCategoryForm
 from django.http import HttpResponse, HttpResponseBadRequest
@@ -126,8 +128,11 @@ def add_project(request):
         form = ProjectForm(request.POST, request.FILES)
         if form.is_valid():
             project = form.save()
-            project.api_key = str(uuid.uuid4())
-            project.secret_key = secrets.token_hex(32)
+            # project.api_key = str(uuid.uuid4())
+            # project.secret_key = secrets.token_hex(32)
+            keys = get_keys()
+            project.api_key = keys["api_key"]
+            project.secret_key = keys["secret_key"]
             project.save()
             messages.success(request, "Project successfully added!")
         else:
@@ -146,7 +151,7 @@ def add_project(request):
 @login_required
 def update_project(request, project_id):
     project = get_object_or_404(Project, id=project_id)
-    project_category = ProjectCategory.objects.filte(is_active=True)
+    project_category = ProjectCategory.objects.filter(is_active=True)
 
     if request.method == 'POST':
         form = ProjectForm(request.POST, request.FILES, instance=project)
@@ -183,6 +188,12 @@ def delete_project(request, project_id):
 
 def download_keys(request, project_id):
     project = get_object_or_404(Project, id=project_id)
+
+    if project.api_key == "DEFAULT_KEY" and project.secret_key == "DEFAULT_KEY":
+        keys = get_keys()
+        project.api_key = keys["api_key"]
+        project.secret_key = keys["secret_key"]
+        project.save()
 
     # Prepare file content
     file_content = f"API Key: {project.api_key}\nSecret Key: {project.secret_key}"

@@ -29,9 +29,10 @@
                   <i class="fas fa-puzzle-piece me-1"></i>Select Category
                 </label>
                 <select class="form-select" id="categorySelect" name="category" required>
-                  <option value="">{% if project.category.category_name %} {{ project.category.category_name }} {% else %} Select Category {% endif %}</option>
+                  <option value="" disabled {% if not project.category %}selected{% endif %}>Select Category</option>
                   {% for category in project_category %}
-                    <option value="{{ category.id }}">
+                    <option value="{{ category.id }}"
+                      {% if project.category and category.id == project.category.id %}selected{% endif %}>
                       {{ category.category_name }}
                       {% if category.description %}
                         - {{ category.description|truncatechars:50 }}
