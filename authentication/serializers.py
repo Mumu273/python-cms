@@ -9,41 +9,43 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from user.models import UserModel
 from project.models import Project
+from rest_framework_simplejwt.tokens import Token
+
+class ProjectRefreshToken(Token):
+    token_type = "refresh"
+    lifetime = api_settings.REFRESH_TOKEN_LIFETIME
+
+class ProjectAccessToken(Token):
+    token_type = "access"
+    lifetime = api_settings.ACCESS_TOKEN_LIFETIME
 
 class CustomTokenObtainPairSerializer(serializers.Serializer):
-    email = serializers.EmailField()
-    password = serializers.CharField()
     api_key = serializers.CharField()
     secret_key = serializers.CharField()
 
     def validate(self, attrs):
-        email = attrs.get("email")
-        password = attrs.get("password")
         api_key = attrs.get("api_key")
         secret_key = attrs.get("secret_key")
 
-        # ✅ 1. Check user
-        user = authenticate(email=email, password=password)
-        if not user:
-            raise serializers.ValidationError("Invalid email or password.")
-        if not user.is_active:
-            raise serializers.ValidationError("User is inactive.")
-
-        # ✅ 2. Check project
         try:
             project = Project.objects.get(api_key=api_key, secret_key=secret_key)
         except Project.DoesNotExist:
             raise serializers.ValidationError("Invalid API key or secret key.")
 
-        # ✅ 3. Generate token FOR the user
-        refresh = RefreshToken.for_user(user)
-        refresh['project_id'] = str(project.id)
-        refresh['api_key'] = project.api_key
+        # Create access & refresh tokens with custom claims
+        refresh = ProjectRefreshToken()
+        access = ProjectAccessToken()
+
+        for token in (refresh, access):
+            token['project_id'] = str(project.id)
+            token['domain'] = project.domain
+            token['project_code'] = project.project_code or ""
 
         return {
-            'access': str(refresh.access_token),
+            'access': str(access),
             'refresh': str(refresh),
         }
+
 
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField()

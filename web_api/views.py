@@ -6,16 +6,16 @@ from .serializers import ProjectSerializer
 from rest_framework import status
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from rest_framework_simplejwt.authentication import JWTAuthentication
+from authentication.auth_backend import ProjectJWTAuthentication
+from external.permissions.projectpermission import IsProjectAuthenticated
 
 @extend_schema(tags=['Project'])
 class ProjectAPIView(ReadOnlyModelViewSet):
     model_class = Project
     queryset = model_class.objects.all()
     serializer_class = ProjectSerializer
-    permission_classes = [IsAuthenticated]
-    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsProjectAuthenticated]
+    authentication_classes = [ProjectJWTAuthentication]
     lookup_field = 'id'
 
     def get_queryset(self):

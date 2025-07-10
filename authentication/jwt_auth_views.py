@@ -1,4 +1,4 @@
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenViewBase
 from .serializers import CustomTokenObtainPairSerializer
 from drf_spectacular.utils import extend_schema
 from rest_framework.views import APIView
@@ -10,8 +10,8 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from .serializers import LogoutSerializer
 
 
-@extend_schema(tags=['Auth'])
-class CustomTokenObtainPairView(TokenObtainPairView):
+@extend_schema(tags=["Auth"])
+class CustomTokenObtainPairView(TokenViewBase):
     serializer_class = CustomTokenObtainPairSerializer
 
 
