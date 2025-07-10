@@ -257,7 +257,7 @@ def update_content_data(request, content_id):
             for field, errors in form_single.errors.items():
                 print(f" - {field}: {errors}")
 
-        if valid_single and form_group:
+        if valid_single or form_group:
             content_data_single = {}
             content_data_group_list = []
 
@@ -288,8 +288,8 @@ def update_content_data(request, content_id):
                     content.data_single = content_data_single or None
                     content.data_group = content_data_group_list or None
                     content.save()
-                messages.success(request, f"Content added successfully for {component.component_name}!")
-                return redirect('content_data_list', menu_id=menu.id)
+                    messages.success(request, f"Content added successfully for {component.component_name}!")
+                    return redirect('content_data_list', menu_id=menu.id)
             except Exception as e:
                 messages.error(request, f"Error saving content: {str(e)}")
         else:
