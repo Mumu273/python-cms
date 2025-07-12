@@ -36,7 +36,8 @@ def add_content_data(request, menu_id):
         post_group = {}
         files_single = {}
         files_group = {}
-        group_list = []
+        data_single_lang = {}
+        data_group_lang = {}
         valid_group = True
 
         none_removed_files_group_dict = {}
@@ -89,6 +90,10 @@ def add_content_data(request, menu_id):
                         content_data_group[key] = get_content_value(request, value)
                     content_data_group_list.append(content_data_group)
             try:
+                data_single_lang[f"{lang.code}"] = content_data_single
+                data_group_lang[f"{lang.code}"] = content_data_group_list
+                content_data_single = data_single_lang or None
+                content_data_group_list = data_group_lang or None
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
