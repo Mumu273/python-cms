@@ -78,9 +78,10 @@
       </label>
       <select class="form-select" id="langSelect" name="lang" required>
         <option value="">Choose a language...</option>
-        {% for lang in languages %}
-          <option value="{{ lang.id }}" {% if content.lang.id == lang.id %}selected{% endif %}>
-            {{ lang.name }} ({{ lang.code }})
+        {% for l in languages %}
+          <option value="{{ l.id }}"
+            {% if lang and lang.id == l.id %}selected{% elif not lang and l.code == 'en' %}selected{% endif %}>
+            {{ l.name }} ({{ l.code }})
           </option>
         {% endfor %}
       </select>
@@ -96,6 +97,9 @@
         <i class="fas fa-edit me-1"></i>Component Details
       </h6>
       <div id="formFieldsContainer"></div>
+      <button type="button" class="btn btn-sm mt-3" id="addGroupContentBtn" style="background-color: #003366; color: white">
+        <i class="fas fa-plus-circle me-1"></i>Add Group Content
+      </button>
     </div>
 
     <div class="mt-4 d-flex justify-content-between">
@@ -110,310 +114,165 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-  const formContainer = document.getElementById('formFieldsContainer');
-  const dynamicFormFields = document.getElementById('dynamicFormFields');
-  const contentId = "{{ content.id|default:'' }}";
+document.addEventListener("DOMContentLoaded", function () {
+  const formContainer = document.getElementById("formFieldsContainer");
+  const dynamicFormFields = document.getElementById("dynamicFormFields");
+  const contentId = "{{ content.id }}";
   const componentId = "{{ component.id }}";
-  const menuId = "{{ menu.id }}";
-  const submitBtn = document.getElementById('updateSubmitBtn');
-  const form = document.getElementById('updateContentForm');
+  const langSelect = document.getElementById("langSelect");
+  const updateForm = document.getElementById("updateContentForm");
 
-  let emptyGroupTemplate = null;
+  function fetchFormFields(langId) {
+    fetch(`/content/get_component_form_update/${componentId}/${contentId}/?lang_id=${langId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          formContainer.innerHTML = data.html + data.empty_group_html;
+          dynamicFormFields.classList.remove("d-none");
 
-  // --- FILE PREVIEW ---
-  function attachFilePreview(input) {
-    input.addEventListener('change', function () {
-      const file = this.files[0];
-      if (!file) return;
+          formContainer.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', function () {
+              const file = this.files[0];
+              if (!file) return;
 
-      // Remove old preview(s)
-      let nextElem = this.nextElementSibling;
-      while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
-        const toRemove = nextElem;
-        nextElem = nextElem.nextElementSibling;
-        toRemove.remove();
-      }
+              const next = this.nextElementSibling;
+              if (next && next.classList.contains('file-preview')) next.remove();
 
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = document.createElement('img');
-          img.src = e.target.result;
-          img.classList.add('file-preview');
-          this.insertAdjacentElement('afterend', img);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        const span = document.createElement('span');
-        span.textContent = `Selected file: ${file.name}`;
-        span.classList.add('file-preview');
-        this.insertAdjacentElement('afterend', span);
-      }
-    });
+              if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                  const img = document.createElement('img');
+                  img.src = e.target.result;
+                  img.className = 'file-preview';
+                  this.insertAdjacentElement('afterend', img);
+                };
+                reader.readAsDataURL(file);
+              } else {
+                const span = document.createElement('span');
+                span.className = 'file-preview';
+                span.textContent = `Selected file: ${file.name}`;
+                this.insertAdjacentElement('afterend', span);
+              }
+            });
+          });
+
+          formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
+            const inputs = wrapper.querySelectorAll('input, select, textarea');
+
+            const groupBtns = document.createElement('div');
+            groupBtns.className = 'group-btns';
+
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'btn btn-warning btn-sm';
+            clearBtn.textContent = 'Clear';
+            clearBtn.onclick = () => {
+              inputs.forEach(input => {
+                if (input.type === 'file') {
+                  input.value = null;
+                  const preview = input.nextElementSibling;
+                  if (preview && preview.classList.contains('file-preview')) preview.remove();
+                } else {
+                  input.value = '';
+                }
+              });
+            };
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
+            removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+
+            groupBtns.appendChild(clearBtn);
+            groupBtns.appendChild(removeBtn);
+            wrapper.appendChild(groupBtns);
+          });
+
+          document.querySelectorAll('.remove-group-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+              const wrapper = this.closest('.group-wrapper');
+              if (wrapper && document.querySelectorAll('.group-wrapper').length > 1) {
+                wrapper.remove();
+              } else {
+                alert('At least one group item must remain.');
+              }
+            });
+          });
+        } else {
+          formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+        }
+      });
   }
 
-  // --- GROUP BUTTONS (CLEAR & REMOVE) ---
-  function createGroupButtons(wrapper) {
-    const groupBtns = document.createElement('div');
-    groupBtns.className = 'group-btns';
+  document.getElementById("addGroupContentBtn").addEventListener("click", () => {
+    const lastWrapper = formContainer.querySelector(".group-wrapper:last-of-type");
+    if (!lastWrapper) return;
+
+    const clone = lastWrapper.cloneNode(true);
+    const inputs = clone.querySelectorAll("input, select, textarea");
+    clone.querySelectorAll('.file-preview').forEach(p => p.remove());
+    clone.querySelectorAll('.group-btns').forEach(g => g.remove());
+
+    inputs.forEach(input => {
+      if (input.type === 'file') {
+        input.value = null;
+      } else {
+        input.value = '';
+      }
+    });
+
+    const btnWrap = document.createElement('div');
+    btnWrap.className = 'group-btns';
 
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'btn btn-warning btn-sm';
     clearBtn.textContent = 'Clear';
-
-    clearBtn.onclick = (e) => {
-      const localWrapper = e.target.closest('.group-wrapper');
-      const inputs = localWrapper.querySelectorAll('input, textarea, select');
-
-      inputs.forEach(input => {
-        if (input.type === 'file') {
-          let nextElem = input.nextElementSibling;
-          while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
-            const toRemove = nextElem;
-            nextElem = nextElem.nextElementSibling;
-            toRemove.remove();
-          }
-
-          const newInput = input.cloneNode(true);
-          input.parentNode.replaceChild(newInput, input);
-          attachFilePreview(newInput);
-
-          const hiddenInputName = 'existing_' + input.name;
-          const hiddenInput = localWrapper.querySelector(`input[type="hidden"][name="${hiddenInputName}"]`);
-          if (hiddenInput) hiddenInput.value = '';
-
-        } else {
-          input.value = '';
-        }
-      });
+    clearBtn.onclick = () => {
+      inputs.forEach(input => input.value = '');
     };
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
     removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
-
-    groupBtns.appendChild(clearBtn);
-    groupBtns.appendChild(removeBtn);
-    return groupBtns;
-  }
-
-  // --- CLONE + CLEAN NAMES ---
-  function cloneGroupBlock() {
-    if (!emptyGroupTemplate) {
-      alert("Empty group template not loaded yet.");
-      return;
-    }
-
-    const newGroupWrapper = emptyGroupTemplate.firstElementChild.cloneNode(true);
-
-    // Sanitize input names to remove accidental index brackets or suffixes
-    newGroupWrapper.querySelectorAll('input, select, textarea').forEach(input => {
-      if (input.name) {
-        input.name = input.name.replace(/\[\d+\]/g, '').replace(/_\d+$/, '');
-      }
-    });
-
-    newGroupWrapper.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
-
-    const groupBtns = createGroupButtons(newGroupWrapper);
-    newGroupWrapper.appendChild(groupBtns);
-
-    document.getElementById('groupContentSection').appendChild(newGroupWrapper);
-  }
-
-  // --- SETUP EXISTING GROUP CONTROLS ---
-  function setupGroupControls() {
-    const groupContentSection = document.getElementById("groupContentSection");
-    const addGroupBtn = document.getElementById("addGroupContentBtn");
-
-    if (groupContentSection && addGroupBtn) {
-      addGroupBtn.addEventListener("click", cloneGroupBlock);
-    }
-
-    formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
-      if (!wrapper.querySelector('.group-btns')) {
-        const groupBtns = createGroupButtons(wrapper);
-        wrapper.appendChild(groupBtns);
-      }
-    });
-  }
-
-  // --- DUMMY FILE & "none" FIELD FILLER for group content ---
-  function injectNoneValuesInGroupFields() {
-    const groupWrappers = document.querySelectorAll(".group-wrapper");
-
-    groupWrappers.forEach(wrapper => {
-      const inputs = wrapper.querySelectorAll("input, textarea, select");
-
-      inputs.forEach(input => {
-        const isFile = input.type === 'file';
-        const isEmpty = !input.value && input.type !== 'file';
-
-        if (!isFile && isEmpty) {
-          input.value = "none";
-        }
-
-        if (isFile && !input.files.length) {
-          const ext = input.accept.includes('image') ? 'png' : 'txt';
-          const mime = ext === 'png' ? 'image/png' : 'text/plain';
-          const dummyContent = ext === 'png'
-            ? atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
-            : "This is a dummy file.";
-
-          let blob;
-          if (ext === 'png') {
-            const bytes = new Uint8Array(dummyContent.length);
-            for (let i = 0; i < dummyContent.length; i++) {
-              bytes[i] = dummyContent.charCodeAt(i);
-            }
-            blob = new Blob([bytes], { type: mime });
-          } else {
-            blob = new Blob([dummyContent], { type: mime });
-          }
-
-          const file = new File([blob], `none.${ext}`, { type: mime });
-          const dataTransfer = new DataTransfer();
-          dataTransfer.items.add(file);
-          input.files = dataTransfer.files;
-
-          // Remove old previews
-          let nextElem = input.nextElementSibling;
-          while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
-            const toRemove = nextElem;
-            nextElem = nextElem.nextElementSibling;
-            toRemove.remove();
-          }
-
-          if (ext === 'png') {
-            const img = document.createElement('img');
-            img.src = URL.createObjectURL(file);
-            img.classList.add('file-preview');
-            input.insertAdjacentElement('afterend', img);
-          } else {
-            const span = document.createElement('span');
-            span.textContent = `Auto-filled dummy file: none.${ext}`;
-            span.classList.add('file-preview');
-            input.insertAdjacentElement('afterend', span);
-          }
-        }
-      });
-    });
-  }
-
-  // --- DUMMY FILE & "none" FIELD FILLER for single content ---
-  function injectNoneValuesInSingleFields() {
-    const inputs = document.querySelectorAll(".single-file-field");
-
-    inputs.forEach(input => {
-      if (input.type !== 'file' || input.files.length) return;
-
-      const ext = input.accept.includes('image') ? 'png' : 'txt';
-      const mime = ext === 'png' ? 'image/png' : 'text/plain';
-      const dummyContent = ext === 'png'
-        ? atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
-        : "This is a dummy file.";
-
-      let blob;
-      if (ext === 'png') {
-        const bytes = new Uint8Array(dummyContent.length);
-        for (let i = 0; i < dummyContent.length; i++) {
-          bytes[i] = dummyContent.charCodeAt(i);
-        }
-        blob = new Blob([bytes], { type: mime });
-      } else {
-        blob = new Blob([dummyContent], { type: mime });
-      }
-
-      const file = new File([blob], `none.${ext}`, { type: mime });
-      const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(file);
-      input.files = dataTransfer.files;
-
-      // Remove old previews
-      let nextElem = input.nextElementSibling;
-      while (nextElem && nextElem.classList && nextElem.classList.contains('file-preview')) {
-        const toRemove = nextElem;
-        nextElem = nextElem.nextElementSibling;
-        toRemove.remove();
-      }
-
-      if (ext === 'png') {
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(file);
-        img.classList.add('file-preview');
-        input.insertAdjacentElement('afterend', img);
-      } else {
-        const span = document.createElement('span');
-        span.textContent = `Auto-filled dummy file: none.${ext}`;
-        span.classList.add('file-preview');
-        input.insertAdjacentElement('afterend', span);
-      }
-    });
-  }
-
-  // --- FETCH FORM DATA ON LOAD ---
-  fetch(`/content/get_component_form_update/${componentId}/${contentId}/`)
-    .then(res => res.json())
-    .then(data => {
-      if (data.success) {
-        dynamicFormFields.classList.remove('d-none');
-        formContainer.innerHTML = data.html;
-
-        emptyGroupTemplate = document.createElement('div');
-        emptyGroupTemplate.innerHTML = data.empty_group_html;
-
-        formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
-        setupGroupControls();
-      } else {
-        formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
-      }
-    });
-
-  // --- REMOVE GROUP ---
-  document.addEventListener('click', function (e) {
-    const cancelBtn = e.target.closest('.remove-group-btn');
-    if (cancelBtn) {
-      const groupWrapper = cancelBtn.closest('.group-wrapper');
-      const allGroups = document.querySelectorAll('.group-wrapper');
-      if (groupWrapper && allGroups.length > 1) {
-        groupWrapper.remove();
+    removeBtn.onclick = () => {
+      if (formContainer.querySelectorAll('.group-wrapper').length > 1) {
+        clone.remove();
       } else {
         alert("At least one group item must remain.");
       }
-    }
+    };
+
+    btnWrap.appendChild(clearBtn);
+    btnWrap.appendChild(removeBtn);
+    clone.appendChild(btnWrap);
+
+    formContainer.appendChild(clone);
   });
 
-  // --- SUBMIT FORM ---
-  submitBtn.addEventListener('click', function (e) {
-    e.preventDefault();
-    injectNoneValuesInGroupFields();
-    injectNoneValuesInSingleFields();
+  function updateURLWithLang(langId) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang_id", langId);
+    window.history.replaceState({}, '', url);
+    updateForm.action = url.pathname + url.search;
+  }
 
-    const formData = new FormData(form);
-    fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {
-      method: 'POST',
-      body: formData,
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      credentials: 'same-origin'
-    })
-      .then(res => res.redirected ? window.location.href = res.url : res.json())
-      .then(data => {
-        if (data && data.success) {
-          alert("Content updated successfully!");
-          window.location.href = `{% url 'content_data_list' menu.id %}`;
-        } else if (data && data.error) {
-          alert(data.error);
-        }
-      })
-      .catch(err => {
-        console.error(err);
-        alert("Something went wrong. Check console.");
-      });
+  if (langSelect.value) {
+    updateURLWithLang(langSelect.value);
+    fetchFormFields(langSelect.value);
+  }
+
+  langSelect.addEventListener("change", function () {
+    const langId = this.value;
+    if (langId) {
+      updateURLWithLang(langId);
+      fetchFormFields(langId);
+    } else {
+      formContainer.innerHTML = "";
+      dynamicFormFields.classList.add("d-none");
+    }
   });
 });
 </script>
-
 {% endblock %}

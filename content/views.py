@@ -136,40 +136,28 @@ def update_content_data(request, content_id):
     content = get_object_or_404(ContentData, id=content_id)
     components = ComponentMapping.objects.filter(is_active=True)
     menu = content.menu
-    lang = content.lang
     languages = Language.objects.all()
 
+    lang = languages.filter(id=request.GET.get('lang_id') or request.POST.get('lang')).first()
     component = components.filter(id=content.component.id).first()
 
     DynamicFormClassSingle = DynamicFormClassGroup = None
     form_single = form_group = None
 
     if component.component_property_single:
-        DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
+        DynamicFormClassSingle = generate_dynamic_form(component.component_property_single)
 
     if component.component_property_group:
-        DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
+        DynamicFormClassGroup = generate_dynamic_form(component.component_property_group)
 
     if request.method == 'POST':
         post_single = {}
         post_group = {}
         files_single = {}
         files_group = {}
-        valid_group = True
-        existing_group = {}
         existing_single = {}
-
+        existing_group = {}
         none_removed_files_group_dict = {}
-        lang = Language.objects.filter(id=request.POST.get('lang', None)).first()
-
-        component_id = request.GET.get("component_id") or request.POST.get("component_id")
-        component = components.filter(id=component_id).first()
-
-        if component.component_property_single:
-            DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
-
-        if component.component_property_group:
-            DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
 
         for key in request.POST:
             if key.startswith("group__"):
@@ -180,10 +168,6 @@ def update_content_data(request, content_id):
                 existing_single[key.replace("existing_", "")] = request.POST.get(key)
             else:
                 post_single[key] = request.POST[key]
-
-        # for key in post_single.keys():
-        #     if key in existing_single.keys() and existing_single[key] and not post_single[key]:
-        #         post_single[key] = existing_single[key]
 
         for key in post_group:
             if key in existing_group:
@@ -200,67 +184,54 @@ def update_content_data(request, content_id):
                     if file.name.startswith("none"):
                         group_field_name = key.replace("group__", "")
                         existing_list = existing_group.get(group_field_name, [])
-                        if index < len(existing_list):
-                            file_url = existing_list[index]
-                            new_files.append(file_url)
-                        else:
-                            new_files.append(file)
+                        new_files.append(existing_list[index] if index < len(existing_list) else file)
                     else:
                         new_files.append(file)
                 files_group[key.replace("group__", "")] = new_files
                 none_removed_files_group_dict[key.replace("group__", "")] = [f for f in new_files if not isinstance(f, str)]
-            elif key in request.FILES and "none" in request.FILES[key].name and f"existing_{key}" in request.POST:
+            elif "none" in request.FILES[key].name and f"existing_{key}" in request.POST:
+                # handle single file restore from existing path
+                from urllib.parse import unquote, urlparse
+                import os
+                from mimetypes import guess_type
+                from io import BytesIO
+                from django.core.files.uploadedfile import InMemoryUploadedFile
+
                 existing_url = request.POST.get(f"existing_{key}", "").replace("\\", "/")
                 decoded_url = unquote(existing_url)
                 parsed_path = urlparse(decoded_url).path
                 clean_path = parsed_path.replace("\\", "/")
 
-                # Remove MEDIA_URL prefix if exists
                 media_url = settings.MEDIA_URL
-                relative_path = clean_path
-                if relative_path.startswith(media_url):
-                    relative_path = relative_path[len(media_url):]
-
-                # Normalize and build full path
+                relative_path = clean_path[len(media_url):] if clean_path.startswith(media_url) else clean_path
                 relative_path = os.path.normpath(relative_path)
                 full_path = os.path.join(settings.MEDIA_ROOT, relative_path)
 
                 if os.path.isfile(full_path):
-                    try:
-                        with open(full_path, 'rb') as f:
-                            file_content = f.read()
+                    with open(full_path, 'rb') as f:
+                        file_content = f.read()
+                    file_io = BytesIO(file_content)
+                    file_name = os.path.basename(full_path)
+                    content_type, _ = guess_type(full_path)
+                    content_type = content_type or 'application/octet-stream'
+                    file_size = file_io.getbuffer().nbytes
 
-                        file_io = BytesIO(file_content)
-                        file_name = os.path.basename(full_path)
-                        content_type, _ = guess_type(full_path)
-                        content_type = content_type or 'application/octet-stream'
-                        file_size = file_io.getbuffer().nbytes
-
-                        in_memory_file = InMemoryUploadedFile(
-                            file=file_io,
-                            field_name=key,
-                            name=file_name,
-                            content_type=content_type,
-                            size=file_size,
-                            charset=None
-                        )
-
-                        files_single[key] = in_memory_file
-
-                    except FileNotFoundError:
-                        print(f"[WARNING] File not found at path: {full_path}")
+                    in_memory_file = InMemoryUploadedFile(
+                        file=file_io,
+                        field_name=key,
+                        name=file_name,
+                        content_type=content_type,
+                        size=file_size,
+                        charset=None
+                    )
+                    files_single[key] = in_memory_file
 
         if DynamicFormClassSingle:
             form_single = DynamicFormClassSingle(post_single, files_single)
         if DynamicFormClassGroup:
             form_group = get_cleaned_data(post_group, files_group, none_removed_files_group_dict, DynamicFormClassGroup, request)
 
-        valid_single = form_single.is_valid()
-
-        if not valid_single:
-            print("[DEBUG] Form Single Errors:")
-            for field, errors in form_single.errors.items():
-                print(f" - {field}: {errors}")
+        valid_single = form_single.is_valid() if form_single else True
 
         if valid_single or form_group:
             content_data_single = {}
@@ -272,29 +243,25 @@ def update_content_data(request, content_id):
 
             if form_group:
                 for item in form_group.cleaned_data:
-                    content_data_group = {}
+                    group_data = {}
                     for key, value in item.items():
-                        content_data_group[key] = get_content_value(request, value)
-                    content_data_group_list.append(content_data_group)
+                        group_data[key] = get_content_value(request, value)
+                    content_data_group_list.append(group_data)
 
             try:
-                # content, created = ContentData.objects.update_or_create(
-                #     menu=menu,
-                #     component=component,
-                #     lang=lang,
-                #     is_active=True,
-                #     defaults={
-                #         "data_single": content_data_single or None,
-                #         "data_group": content_data_group_list or None,
-                #     }
-                # )
-                if content:
-                    content.lang=lang
-                    content.data_single = content_data_single or None
-                    content.data_group = content_data_group_list or None
-                    content.save()
-                    messages.success(request, f"Content added successfully for {component.component_name}!")
-                    return redirect('content_data_list', menu_id=menu.id)
+                data_single = content.data_single or {}
+                data_group = content.data_group or {}
+
+                data_single[lang.code] = content_data_single
+                data_group[lang.code] = content_data_group_list
+
+                content.lang = lang
+                content.data_single = data_single
+                content.data_group = data_group
+                content.save()
+
+                messages.success(request, f"Content updated successfully for {component.component_name}!")
+                return redirect('content_data_list', menu_id=menu.id)
             except Exception as e:
                 messages.error(request, f"Error saving content: {str(e)}")
         else:
@@ -305,21 +272,25 @@ def update_content_data(request, content_id):
                             messages.error(request, f"{field}: {error}")
 
     else:
-        if DynamicFormClassSingle:
-            form_single = DynamicFormClassSingle(initial=content.data_single)
-        if DynamicFormClassGroup:
-            form_group = DynamicFormClassGroup(initial=content.data_group)
-        return render(request, 'content/update_content.html', {
-            'form_single': form_single,
-            'form_group': form_group,
-            'components': components,
-            'component': component,
-            'menu': menu,
-            'content': content,
-            'languages': languages
-        })
+        # Populate initial form values from language-specific data
+        initial_single = (content.data_single or {}).get(lang.code, {}) if lang else {}
+        initial_group = (content.data_group or {}).get(lang.code, []) if lang else []
 
-    return render(request, 'content/update_content.html', {'menu': menu, 'components': components})
+        if DynamicFormClassSingle:
+            form_single = DynamicFormClassSingle(initial=initial_single)
+        if DynamicFormClassGroup:
+            form_group = DynamicFormClassGroup(initial=initial_group)
+
+    return render(request, 'content/update_content.html', {
+        'form_single': form_single,
+        'form_group': form_group,
+        'components': components,
+        'component': component,
+        'menu': menu,
+        'content': content,
+        'lang': lang,
+        'languages': languages
+    })
 
 @login_required
 def content_data_list(request, menu_id):
@@ -434,27 +405,31 @@ def get_component_form_update(request, component_id, content_id):
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
+        lang_id = request.GET.get('lang_id')
+        selected_lang = None
+        if lang_id:
+            selected_lang = get_object_or_404(Language, id=lang_id)
+
         form_html = ""
-        empty_group_html = ""
         form_single = form_group = None
 
         # SINGLE CONTENT SECTION
         if component.component_property_single:
-            initial_data = content.data_single.copy() if content.data_single else {}
-            if 'language' in initial_data:
-                initial_data['language'] = content.lang.id if content.lang else None
-
             DynamicFormSingle = generate_dynamic_form(component.component_property_single)
-            form_single = DynamicFormSingle(initial=initial_data)
 
+            if selected_lang and content.data_single:
+                initial_data = content.data_single.get(selected_lang.code, {})
+            else:
+                initial_data = {}
+
+            form_single = DynamicFormSingle(initial=initial_data)
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
 
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
-                value = content.data_single.get(field_name)
+                value = initial_data.get(field_name)
 
-                # Add the class that our JS needs to target for file replacement
                 if isinstance(field.widget, FileInput):
                     field.widget.attrs.update({'class': 'form-control single-file-field'})
 
@@ -492,7 +467,10 @@ def get_component_form_update(request, component_id, content_id):
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
-            data_group = content.data_group or []
+            data_group = content.data_group.get(selected_lang.code) if selected_lang and content.data_group else []
+            if not data_group:
+                data_group = [{}]
+
             for group_instance in data_group:
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
                 for field_name, field in form_group.fields.items():
@@ -522,46 +500,19 @@ def get_component_form_update(request, component_id, content_id):
                         </div>
                     '''
                 form_html += '</div>'
+
             form_html += '</div>'
-
-            form_html += """
-                <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
-                    <i class="fas fa-plus-circle me-1"></i>Add Group Content
-                </button>
-            """
-            form_html += '</div>'
-
-            # EMPTY GROUP TEMPLATE
-            empty_group_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
-            for field_name, field in form_group.fields.items():
-                field.widget.attrs.update({'class': 'form-control'})
-                field_input_name = f"group__{field_name}"
-                rendered = field.widget.render(name=field_input_name, value=None)
-
-                file_preview_html = ""
-                if isinstance(field.widget, FileInput):
-                    existing_input_name = f"existing__group__{field_name}"
-                    file_preview_html = f'<input type="hidden" name="{existing_input_name}" value="">'
-
-                empty_group_html += f'''
-                    <div class="mb-3">
-                        <label class="form-label" for="{field_input_name}">{field.label}</label>
-                        {rendered}
-                        {file_preview_html}
-                    </div>
-                '''
-            empty_group_html += '</div>'
+            form_html += '</div>'  # close group content outer div
 
         return JsonResponse({
             'success': True,
             'html': form_html,
-            'empty_group_html': empty_group_html,
             'component_name': component.component_name,
             'fields_count': (
-                                len(form_single.fields) if form_single else 0
-                            ) + (
-                                len(form_group.fields) if form_group else 0
-                            )
+                len(form_single.fields) if form_single else 0
+            ) + (
+                len(form_group.fields) if form_group else 0
+            )
         })
 
     except Exception as e:
