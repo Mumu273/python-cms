@@ -406,21 +406,18 @@ def get_component_form_update(request, component_id, content_id):
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
         lang_id = request.GET.get('lang_id')
-        selected_lang = None
-        if lang_id:
-            selected_lang = get_object_or_404(Language, id=lang_id)
+        selected_lang = get_object_or_404(Language, id=lang_id) if lang_id else None
 
         form_html = ""
         form_single = form_group = None
 
-        # SINGLE CONTENT SECTION
+        # -------------------- SINGLE CONTENT SECTION --------------------
         if component.component_property_single:
             DynamicFormSingle = generate_dynamic_form(component.component_property_single)
 
+            initial_data = {}
             if selected_lang and content.data_single:
                 initial_data = content.data_single.get(selected_lang.code, {})
-            else:
-                initial_data = {}
 
             form_single = DynamicFormSingle(initial=initial_data)
             form_html += '<div class="mb-4 p-3 border rounded">'
@@ -449,6 +446,7 @@ def get_component_form_update(request, component_id, content_id):
                     else:
                         file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="">'
 
+
                 form_html += f'''
                     <div class="mb-3">
                         <label class="form-label" for="{field_name}">{field.label}</label>
@@ -458,7 +456,7 @@ def get_component_form_update(request, component_id, content_id):
                 '''
             form_html += '</div>'
 
-        # GROUP CONTENT SECTION
+        # -------------------- GROUP CONTENT SECTION --------------------
         if component.component_property_group:
             DynamicFormGroup = generate_dynamic_form(component.component_property_group)
             form_group = DynamicFormGroup()
@@ -483,6 +481,7 @@ def get_component_form_update(request, component_id, content_id):
                     if isinstance(field.widget, FileInput):
                         existing_input_name = f"existing__group__{field_name}"
                         file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+
                         if file_url:
                             if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
                                 file_preview_html += f'<br><img src="{file_url}" alt="File" style="max-width: 150px;">'
@@ -499,10 +498,16 @@ def get_component_form_update(request, component_id, content_id):
                             {file_preview_html}
                         </div>
                     '''
-                form_html += '</div>'
+                form_html += '</div>'  # end .group-wrapper
 
-            form_html += '</div>'
-            form_html += '</div>'  # close group content outer div
+            # ✅ Inject the Add Group Content button at the bottom of the group section
+            form_html += """
+                <button type="button" class="btn btn-sm mt-2" id="addGroupContentBtn" style="background-color: #003366; color: white">
+                    <i class="fas fa-plus-circle me-1"></i>Add Group Content
+                </button>
+            """
+            form_html += '</div>'  # end #groupContentSection
+            form_html += '</div>'  # end group content outer wrapper
 
         return JsonResponse({
             'success': True,
@@ -516,7 +521,7 @@ def get_component_form_update(request, component_id, content_id):
         })
 
     except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)})
+        return JsonResponse({'success': False, 'error': f"Error loading form: {str(e)}"})
 
 
 @login_required

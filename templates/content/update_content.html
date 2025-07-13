@@ -97,9 +97,6 @@
         <i class="fas fa-edit me-1"></i>Component Details
       </h6>
       <div id="formFieldsContainer"></div>
-      <button type="button" class="btn btn-sm mt-3" id="addGroupContentBtn" style="background-color: #003366; color: white">
-        <i class="fas fa-plus-circle me-1"></i>Add Group Content
-      </button>
     </div>
 
     <div class="mt-4 d-flex justify-content-between">
@@ -122,134 +119,178 @@ document.addEventListener("DOMContentLoaded", function () {
   const langSelect = document.getElementById("langSelect");
   const updateForm = document.getElementById("updateContentForm");
 
+  function initializeFilePreviews() {
+    formContainer.querySelectorAll('input[type="file"]').forEach(input => {
+      input.addEventListener('change', function () {
+        const file = this.files[0];
+        if (!file) return;
+
+        const next = this.nextElementSibling;
+        if (next && next.classList.contains('file-preview')) next.remove();
+
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.className = 'file-preview';
+            this.insertAdjacentElement('afterend', img);
+          };
+          reader.readAsDataURL(file);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'file-preview';
+          span.textContent = `Selected file: ${file.name}`;
+          this.insertAdjacentElement('afterend', span);
+        }
+      });
+    });
+  }
+
+  function initializeGroupButtons() {
+    const groupSection = document.getElementById("groupContentSection");
+    if (!groupSection) return;
+
+    let addGroupBtn = document.getElementById("addGroupContentBtn");
+
+    // Move button below group fields
+    if (addGroupBtn) {
+      groupSection.parentNode.appendChild(addGroupBtn);
+    }
+
+    if (addGroupBtn) {
+      addGroupBtn.addEventListener("click", () => {
+        const lastWrapper = groupSection.querySelector(".group-wrapper:last-of-type");
+        if (!lastWrapper) return;
+
+        const clone = lastWrapper.cloneNode(true);
+        const inputs = clone.querySelectorAll("input, select, textarea");
+
+        // Remove existing preview + buttons
+        clone.querySelectorAll('.file-preview').forEach(el => el.remove());
+        clone.querySelectorAll('.group-btns').forEach(el => el.remove());
+
+        // Reset input values
+        inputs.forEach(input => {
+          if (input.type === 'file') {
+            input.value = null;
+          } else {
+            input.value = '';
+          }
+        });
+
+        // Add Clear + Remove buttons
+        const btnWrap = document.createElement('div');
+        btnWrap.className = 'group-btns';
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'btn btn-warning btn-sm';
+        clearBtn.textContent = 'Clear';
+        clearBtn.onclick = () => {
+          inputs.forEach(input => {
+            if (input.type === 'file') {
+              input.value = null;
+              const preview = input.nextElementSibling;
+              if (preview && preview.classList.contains('file-preview')) preview.remove();
+            } else {
+              input.value = '';
+            }
+          });
+        };
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
+        removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+        removeBtn.onclick = () => {
+          const allGroups = groupSection.querySelectorAll('.group-wrapper');
+          if (allGroups.length > 1) {
+            clone.remove();
+            groupSection.parentNode.appendChild(addGroupBtn); // reposition button
+          } else {
+            alert("At least one group item must remain.");
+          }
+        };
+
+        btnWrap.appendChild(clearBtn);
+        btnWrap.appendChild(removeBtn);
+        clone.appendChild(btnWrap);
+
+        groupSection.appendChild(clone);
+
+        // 🔥 Reposition button to bottom
+        groupSection.parentNode.appendChild(addGroupBtn);
+
+        initializeFilePreviews(); // Reattach file previews
+      });
+    }
+
+    // Add buttons to each group-wrapper
+    groupSection.querySelectorAll('.group-wrapper').forEach(wrapper => {
+      if (wrapper.querySelector('.group-btns')) return;
+
+      const inputs = wrapper.querySelectorAll('input, select, textarea');
+
+      const btnWrap = document.createElement('div');
+      btnWrap.className = 'group-btns';
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'btn btn-warning btn-sm';
+      clearBtn.textContent = 'Clear';
+      clearBtn.onclick = () => {
+        inputs.forEach(input => {
+          if (input.type === 'file') {
+            input.value = null;
+            const preview = input.nextElementSibling;
+            if (preview && preview.classList.contains('file-preview')) preview.remove();
+          } else {
+            input.value = '';
+          }
+        });
+      };
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
+      removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
+      removeBtn.onclick = () => {
+        const allGroups = groupSection.querySelectorAll('.group-wrapper');
+        if (allGroups.length > 1) {
+          wrapper.remove();
+          groupSection.parentNode.appendChild(addGroupBtn); // reposition button
+        } else {
+          alert("At least one group item must remain.");
+        }
+      };
+
+      btnWrap.appendChild(clearBtn);
+      btnWrap.appendChild(removeBtn);
+      wrapper.appendChild(btnWrap);
+    });
+
+    // Make sure button is at the bottom
+    if (addGroupBtn) {
+      groupSection.parentNode.appendChild(addGroupBtn);
+    }
+  }
+
   function fetchFormFields(langId) {
     fetch(`/content/get_component_form_update/${componentId}/${contentId}/?lang_id=${langId}`)
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          formContainer.innerHTML = data.html + data.empty_group_html;
+          formContainer.innerHTML = data.html;
           dynamicFormFields.classList.remove("d-none");
 
-          formContainer.querySelectorAll('input[type="file"]').forEach(input => {
-            input.addEventListener('change', function () {
-              const file = this.files[0];
-              if (!file) return;
-
-              const next = this.nextElementSibling;
-              if (next && next.classList.contains('file-preview')) next.remove();
-
-              if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                  const img = document.createElement('img');
-                  img.src = e.target.result;
-                  img.className = 'file-preview';
-                  this.insertAdjacentElement('afterend', img);
-                };
-                reader.readAsDataURL(file);
-              } else {
-                const span = document.createElement('span');
-                span.className = 'file-preview';
-                span.textContent = `Selected file: ${file.name}`;
-                this.insertAdjacentElement('afterend', span);
-              }
-            });
-          });
-
-          formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
-            const inputs = wrapper.querySelectorAll('input, select, textarea');
-
-            const groupBtns = document.createElement('div');
-            groupBtns.className = 'group-btns';
-
-            const clearBtn = document.createElement('button');
-            clearBtn.type = 'button';
-            clearBtn.className = 'btn btn-warning btn-sm';
-            clearBtn.textContent = 'Clear';
-            clearBtn.onclick = () => {
-              inputs.forEach(input => {
-                if (input.type === 'file') {
-                  input.value = null;
-                  const preview = input.nextElementSibling;
-                  if (preview && preview.classList.contains('file-preview')) preview.remove();
-                } else {
-                  input.value = '';
-                }
-              });
-            };
-
-            const removeBtn = document.createElement('button');
-            removeBtn.type = 'button';
-            removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
-            removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
-
-            groupBtns.appendChild(clearBtn);
-            groupBtns.appendChild(removeBtn);
-            wrapper.appendChild(groupBtns);
-          });
-
-          document.querySelectorAll('.remove-group-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-              const wrapper = this.closest('.group-wrapper');
-              if (wrapper && document.querySelectorAll('.group-wrapper').length > 1) {
-                wrapper.remove();
-              } else {
-                alert('At least one group item must remain.');
-              }
-            });
-          });
+          initializeFilePreviews();
+          initializeGroupButtons();
         } else {
           formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
         }
       });
   }
-
-  document.getElementById("addGroupContentBtn").addEventListener("click", () => {
-    const lastWrapper = formContainer.querySelector(".group-wrapper:last-of-type");
-    if (!lastWrapper) return;
-
-    const clone = lastWrapper.cloneNode(true);
-    const inputs = clone.querySelectorAll("input, select, textarea");
-    clone.querySelectorAll('.file-preview').forEach(p => p.remove());
-    clone.querySelectorAll('.group-btns').forEach(g => g.remove());
-
-    inputs.forEach(input => {
-      if (input.type === 'file') {
-        input.value = null;
-      } else {
-        input.value = '';
-      }
-    });
-
-    const btnWrap = document.createElement('div');
-    btnWrap.className = 'group-btns';
-
-    const clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'btn btn-warning btn-sm';
-    clearBtn.textContent = 'Clear';
-    clearBtn.onclick = () => {
-      inputs.forEach(input => input.value = '');
-    };
-
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'btn btn-sm btn-danger remove-group-btn';
-    removeBtn.innerHTML = '<i class="fas fa-trash me-1"></i>Remove Group';
-    removeBtn.onclick = () => {
-      if (formContainer.querySelectorAll('.group-wrapper').length > 1) {
-        clone.remove();
-      } else {
-        alert("At least one group item must remain.");
-      }
-    };
-
-    btnWrap.appendChild(clearBtn);
-    btnWrap.appendChild(removeBtn);
-    clone.appendChild(btnWrap);
-
-    formContainer.appendChild(clone);
-  });
 
   function updateURLWithLang(langId) {
     const url = new URL(window.location.href);
@@ -275,4 +316,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+
+
+
+
 {% endblock %}
