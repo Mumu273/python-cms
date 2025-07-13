@@ -125,8 +125,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const file = this.files[0];
         if (!file) return;
 
+        // Remove existing preview if any
         const next = this.nextElementSibling;
-        if (next && next.classList.contains('file-preview')) next.remove();
+        if (next && (next.tagName === 'IMG' || next.classList.contains('file-preview'))) next.remove();
 
         if (file.type.startsWith('image/')) {
           const reader = new FileReader();
@@ -153,7 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let addGroupBtn = document.getElementById("addGroupContentBtn");
 
-    // Move button below group fields
+    // Ensure button is placed at the bottom
     if (addGroupBtn) {
       groupSection.parentNode.appendChild(addGroupBtn);
     }
@@ -164,20 +165,34 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!lastWrapper) return;
 
         const clone = lastWrapper.cloneNode(true);
-        const inputs = clone.querySelectorAll("input, select, textarea");
 
-        // Remove existing preview + buttons
-        clone.querySelectorAll('.file-preview').forEach(el => el.remove());
-        clone.querySelectorAll('.group-btns').forEach(el => el.remove());
+        // Remove preview images inside clone (target both plain img and file-preview class)
+        clone.querySelectorAll('img, .file-preview').forEach(el => el.remove());
 
-        // Reset input values
-        inputs.forEach(input => {
+        // Remove hidden inputs that hold existing file URLs for group fields
+        clone.querySelectorAll('input[type="hidden"]').forEach(hiddenInput => {
+          if (hiddenInput.name && hiddenInput.name.startsWith('existing__group__')) {
+            hiddenInput.remove();
+          }
+        });
+
+        // Reset values for inputs/selects/textareas
+        clone.querySelectorAll('input, select, textarea').forEach(input => {
           if (input.type === 'file') {
             input.value = null;
+
+            // Extra safety: remove any preview right after file input
+            const next = input.nextElementSibling;
+            if (next && (next.tagName === 'IMG' || next.classList.contains('file-preview'))) {
+              next.remove();
+            }
           } else {
             input.value = '';
           }
         });
+
+        // Remove any existing group-btns in clone so you can add fresh ones
+        clone.querySelectorAll('.group-btns').forEach(el => el.remove());
 
         // Add Clear + Remove buttons
         const btnWrap = document.createElement('div');
@@ -188,7 +203,7 @@ document.addEventListener("DOMContentLoaded", function () {
         clearBtn.className = 'btn btn-warning btn-sm';
         clearBtn.textContent = 'Clear';
         clearBtn.onclick = () => {
-          inputs.forEach(input => {
+          clone.querySelectorAll('input, select, textarea').forEach(input => {
             if (input.type === 'file') {
               input.value = null;
               const preview = input.nextElementSibling;
@@ -218,15 +233,13 @@ document.addEventListener("DOMContentLoaded", function () {
         clone.appendChild(btnWrap);
 
         groupSection.appendChild(clone);
-
-        // 🔥 Reposition button to bottom
         groupSection.parentNode.appendChild(addGroupBtn);
 
-        initializeFilePreviews(); // Reattach file previews
+        initializeFilePreviews(); // Reattach file preview handlers
       });
     }
 
-    // Add buttons to each group-wrapper
+    // Add buttons to each existing group-wrapper on page load
     groupSection.querySelectorAll('.group-wrapper').forEach(wrapper => {
       if (wrapper.querySelector('.group-btns')) return;
 
@@ -270,7 +283,7 @@ document.addEventListener("DOMContentLoaded", function () {
       wrapper.appendChild(btnWrap);
     });
 
-    // Make sure button is at the bottom
+    // Make sure the add button stays at the bottom
     if (addGroupBtn) {
       groupSection.parentNode.appendChild(addGroupBtn);
     }
@@ -316,8 +329,5 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
-
-
-
 
 {% endblock %}
