@@ -521,27 +521,25 @@ def view_component_form(request, component_id, content_id):
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
-        form_single = form_group = None
         form_html = ""
 
-        # Build and fill SINGLE form
+        # SINGLE CONTENT
         if component.component_property_single:
             DynamicFormSingle = generate_dynamic_form(component.component_property_single)
             form_single = DynamicFormSingle(initial=content.data_single)
 
-        if form_single:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
-                value = content.data_single.get(field_name)
 
-                # Clear dummy file values for single content file fields
+                value = content.data_single.get(field_name, '')
+                value = "" if str(value).lower() in ["none", "null", "undefined"] else value
+
                 if isinstance(field, (forms.FileField, forms.ImageField)):
                     if isinstance(value, str) and value.lower().startswith('none'):
                         value = None
 
-                # Make fields readonly or hidden
                 readonly_attrs = {}
                 if isinstance(field, (forms.FileField, forms.ImageField)):
                     readonly_attrs = {'style': 'display:none;'}
@@ -562,35 +560,32 @@ def view_component_form(request, component_id, content_id):
                             file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
 
                 form_html += f'''
-                        <div class="mb-3">
-                            <label class="form-label" for="{field_name}">{field.label}</label>
-                            {rendered}
-                            {file_preview_html}
-                        </div>
-                    '''
+                    <div class="mb-3">
+                        <label class="form-label" for="{field_name}">{field.label}</label>
+                        {rendered}
+                        {file_preview_html}
+                    </div>
+                '''
             form_html += '</div>'
 
-        # Build and fill GROUP form
+        # GROUP CONTENT
         if component.component_property_group:
             DynamicFormGroup = generate_dynamic_form(component.component_property_group)
             form_group = DynamicFormGroup()
 
-        if form_group:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
             data_group = content.data_group or []
-
             for group_instance in data_group:
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
                 for field_name, field in form_group.fields.items():
                     field.widget.attrs.update({'class': 'form-control'})
-                    array_field_name = f"group__{field_name}"
-                    value = group_instance.get(field_name)
 
-                    if isinstance(value, str) and value.lower() == 'none':
-                        value = None
+                    array_field_name = f"group__{field_name}"
+                    value = group_instance.get(field_name, '')
+                    value = "" if str(value).lower() in ["none", "null", "undefined"] else value
 
                     if isinstance(field, (forms.FileField, forms.ImageField)):
                         if isinstance(value, str) and value.lower().startswith('none'):
@@ -616,39 +611,38 @@ def view_component_form(request, component_id, content_id):
                                 file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
 
                     form_html += f'''
-                            <div class="mb-3">
-                                <label class="form-label" for="{array_field_name}">{field.label}</label>
-                                {rendered}
-                                {file_preview_html}
-                            </div>
-                        '''
-                form_html += '</div>'
+                        <div class="mb-3">
+                            <label class="form-label" for="{array_field_name}">{field.label}</label>
+                            {rendered}
+                            {file_preview_html}
+                        </div>
+                    '''
+                form_html += '</div>'  # close group-wrapper
 
-            form_html += '</div>'
-            form_html += '</div>'
+            form_html += '</div>'  # close groupContentSection
+            form_html += '</div>'  # close group form block
 
         return JsonResponse({
             'success': True,
             'html': form_html,
             'component_name': component.component_name,
             'fields_count': (
-                                len(form_single.fields) if form_single else 0
-                            ) + (
-                                len(form_group.fields) if form_group else 0
-                            )
+                len(form_single.fields) if component.component_property_single else 0
+            ) + (
+                len(form_group.fields) if component.component_property_group else 0
+            )
         })
 
     except Exception as e:
-        return JsonResponse({
-            'success': False,
-            'error': str(e)
-        })
+        return JsonResponse({'success': False, 'error': str(e)})
+
 
 @login_required
 def view_content(request, content_id):
     content = get_object_or_404(ContentData, id=content_id)
     components = ComponentMapping.objects.filter(is_active=True)
     menu = content.menu
+    languages = Language.objects.all()
 
     DynamicFormClassSingle = DynamicFormClassGroup = None
     form_single = form_group = None
@@ -665,6 +659,7 @@ def view_content(request, content_id):
         form_group = DynamicFormClassGroup()
 
     context = {
+        'languages': languages,
         'menu': menu,
         'components': components,
         'component': content.component,

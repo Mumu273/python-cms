@@ -32,10 +32,22 @@
     max-width: 200px;
     margin-top: 10px;
   }
-  .group-btns {
-    display: flex;
-    gap: 10px;
-    margin-top: 10px;
+  .group-btns, .add-group-content-btn {
+    display: none !important;
+  }
+  input[readonly],
+  textarea[readonly],
+  select[disabled],
+  input[readonly]:focus,
+  textarea[readonly]:focus {
+    background-color: #f8f9fa !important;
+    color: #495057 !important;
+    cursor: not-allowed;
+    box-shadow: none !important;
+    border-color: #ddd !important;
+  }
+  input[type="file"] {
+    display: none !important;
   }
 </style>
 
@@ -72,15 +84,16 @@
     </div>
 
     <div class="mb-4">
-      <label class="form-label fw-semibold">
-        <i class="fas fa-language me-1"></i>Language
+      <label for="langSelect" class="form-label fw-semibold">
+        <i class="fas fa-language me-1"></i>Select Language
       </label>
-      <div class="form-control bg-light">
-        {{ content.lang.name }}
-<!--        {% if content.lang %}-->
-<!--          - <small class="text-muted">{{ component.description }}</small>-->
-<!--        {% endif %}-->
-      </div>
+      <select id="langSelect" class="form-select" name="lang_id">
+        {% for lang in languages %}
+          <option value="{{ lang.id }}" {% if lang.code == 'en' %}selected{% endif %}>
+            {{ lang.name }}
+          </option>
+        {% endfor %}
+      </select>
     </div>
 
     <div id="dynamicFormFields" class="d-none">
@@ -99,23 +112,25 @@
   </form>
 </div>
 
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const formContainer = document.getElementById('formFieldsContainer');
   const dynamicFormFields = document.getElementById('dynamicFormFields');
   const contentId = "{{ content.id|default:'' }}";
   const componentId = "{{ component.id }}";
-  const menuId = "{{ menu.id }}";
-  const form = document.getElementById('viewContentForm');
+  const langSelect = document.getElementById('langSelect');
 
+  // Attach preview for file inputs if user changes file (probably won't happen in readonly mode)
   function attachFilePreview(input) {
     input.addEventListener('change', function () {
       const file = this.files[0];
       if (!file) return;
 
-      const preview = this.nextElementSibling;
-      if (preview && preview.classList.contains('file-preview')) {
-        preview.remove();
+      // Remove old preview
+      const prev = this.nextElementSibling;
+      if (prev && prev.classList.contains('file-preview')) {
+        prev.remove();
       }
 
       if (file.type.startsWith('image/')) {
@@ -136,122 +151,72 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  function createGroupButtons(wrapper) {
-    const groupBtns = document.createElement('div');
-    groupBtns.className = 'group-btns';
-    // No add/remove/clear buttons as requested
-    return groupBtns;
-  }
-
-  function setupGroupControls() {
-    formContainer.querySelectorAll('.group-wrapper').forEach(wrapper => {
-      if (!wrapper.querySelector('.group-btns')) {
-        const groupBtns = createGroupButtons(wrapper);
-        wrapper.appendChild(groupBtns);
-      }
-    });
-  }
-
-  function injectNoneValuesInGroupFields() {
-    const groupWrappers = document.querySelectorAll(".group-wrapper");
-
-    groupWrappers.forEach(wrapper => {
-      const inputs = wrapper.querySelectorAll("input, textarea, select");
-
-      inputs.forEach(input => {
-        const isFile = input.type === 'file';
-        const isEmpty = !input.value && input.type !== 'file';
-
-        if (!isFile && isEmpty) {
-          input.value = "none";
-        }
-
-        if (isFile && !input.files.length) {
-          const ext = input.accept.includes('image') ? 'png' : 'txt';
-          const mime = ext === 'png' ? 'image/png' : 'text/plain';
-          const dummyContent = ext === 'png'
-            ? atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
-            : "This is a dummy file.";
-
-          let blob;
-          if (ext === 'png') {
-            const bytes = new Uint8Array(dummyContent.length);
-            for (let i = 0; i < dummyContent.length; i++) {
-              bytes[i] = dummyContent.charCodeAt(i);
-            }
-            blob = new Blob([bytes], { type: mime });
-          } else {
-            blob = new Blob([dummyContent], { type: mime });
-          }
-
-          const file = new File([blob], `none.${ext}`, { type: mime });
-          const dataTransfer = new DataTransfer();
-          dataTransfer.items.add(file);
-          input.files = dataTransfer.files;
-
-          const preview = input.nextElementSibling;
-          if (preview && preview.classList.contains('file-preview')) preview.remove();
-
-          if (ext === 'png') {
-            const img = document.createElement('img');
-            img.src = URL.createObjectURL(file);
-            img.classList.add('file-preview');
-            input.insertAdjacentElement('afterend', img);
-          } else {
-            const span = document.createElement('span');
-            span.textContent = `Auto-filled dummy file: none.${ext}`;
-            span.classList.add('file-preview');
-            input.insertAdjacentElement('afterend', span);
-          }
-        }
-      });
-    });
-  }
-
-  fetch(`/content/view_component_form/${componentId}/${contentId}/`)
-    .then(res => res.json())
-    .then(data => {
-      if (data.success) {
-        dynamicFormFields.classList.remove('d-none');
-        formContainer.innerHTML = data.html;
-        formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
-        setupGroupControls();
+  // Make all form fields readonly / disabled and hide file inputs
+  function makeFieldsReadOnly() {
+    formContainer.querySelectorAll('input, textarea, select').forEach(field => {
+      const type = field.type;
+      if (type === 'file') {
+        field.style.display = 'none';
+      } else if (type === 'checkbox' || type === 'radio') {
+        field.disabled = true;
+      } else if (field.tagName === 'SELECT') {
+        field.disabled = true;
       } else {
-        formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+        field.readOnly = true;
       }
     });
+  }
 
-<!--  submitBtn?.addEventListener('click', function (e) {-->
-<!--    e.preventDefault();-->
-<!--    injectNoneValuesInGroupFields();-->
+  // Clean up input values showing "none", "null", or "undefined"
+  function cleanNoneValues() {
+    formContainer.querySelectorAll('input, textarea, select').forEach(field => {
+      const val = field.value?.toString().trim().toLowerCase();
+      if (val === 'none' || val === 'null' || val === 'undefined') {
+        field.value = '';
+      }
 
-<!--    const formData = new FormData(form);-->
-<!--    fetch(`/content/update_content_data/${contentId}/?component_id=${componentId}`, {-->
-<!--      method: 'POST',-->
-<!--      body: formData,-->
-<!--      headers: { 'X-Requested-With': 'XMLHttpRequest' },-->
-<!--      credentials: 'same-origin'-->
-<!--    })-->
-<!--    .then(res => {-->
-<!--      if (res.redirected) {-->
-<!--        window.location.href = res.url;-->
-<!--      } else {-->
-<!--        return res.json();-->
-<!--      }-->
-<!--    })-->
-<!--    .then(data => {-->
-<!--      if (data && data.success) {-->
-<!--        alert("Content updated successfully!");-->
-<!--        window.location.href = `{% url 'content_data_list' menu.id %}`;-->
-<!--      } else if (data && data.error) {-->
-<!--        alert(data.error);-->
-<!--      }-->
-<!--    })-->
-<!--    .catch(err => {-->
-<!--      console.error(err);-->
-<!--      alert("Something went wrong. Check console.");-->
-<!--    });-->
-<!--  });-->
+      const next = field.nextElementSibling;
+      if (
+        next &&
+        next.classList.contains('file-preview') &&
+        next.textContent.toLowerCase().includes('none.')
+      ) {
+        next.remove();
+      }
+    });
+  }
+
+  // Load the form HTML for the selected language and content/component
+  function loadFields(langId) {
+    fetch(`/content/get_component_form_update/${componentId}/${contentId}/?lang_id=${langId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          dynamicFormFields.classList.remove('d-none');
+          formContainer.innerHTML = data.html;
+
+          makeFieldsReadOnly();
+          cleanNoneValues();
+
+          // Attach file preview handlers to file inputs (mostly hidden though)
+          formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
+
+        } else {
+          formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+        }
+      })
+      .catch(() => {
+        formContainer.innerHTML = `<div class="alert alert-danger">Failed to load content form.</div>`;
+      });
+  }
+
+  // Initial load with default selected language
+  loadFields(langSelect.value);
+
+  // Reload form fields when language changes
+  langSelect.addEventListener('change', function () {
+    loadFields(this.value);
+  });
 });
 </script>
 
