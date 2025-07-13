@@ -59,7 +59,6 @@
       </div>
     </div>
 
-    <!-- 🔤 Language Select Field -->
     <div class="mb-4">
       <label for="langSelect" class="form-label fw-semibold">
         <i class="fas fa-language me-1"></i>Select Language
@@ -140,8 +139,6 @@ document.addEventListener('DOMContentLoaded', function () {
           const img = document.createElement('img');
           img.src = e.target.result;
           img.classList.add('file-preview');
-          img.style.maxWidth = '200px';
-          img.style.marginTop = '10px';
           this.insertAdjacentElement('afterend', img);
         };
         reader.readAsDataURL(file);
@@ -149,7 +146,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const span = document.createElement('span');
         span.textContent = `Selected file: ${file.name}`;
         span.classList.add('file-preview');
-        span.style.marginTop = '10px';
         this.insertAdjacentElement('afterend', span);
       }
     });
@@ -174,6 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
               attachFilePreview(input);
             });
 
+            // Group logic (unchanged)
             const groupContentSection = document.getElementById("groupContentSection");
             const addGroupBtn = document.getElementById("addGroupContentBtn");
 
@@ -183,9 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!lastGroupWrapper) return;
 
                 const newGroupWrapper = lastGroupWrapper.cloneNode(true);
-
-                const existingButtons = newGroupWrapper.querySelectorAll('.group-btns');
-                existingButtons.forEach(btnGroup => btnGroup.remove());
+                newGroupWrapper.querySelectorAll('.group-btns').forEach(btnGroup => btnGroup.remove());
 
                 const inputs = newGroupWrapper.querySelectorAll("input, select, textarea");
                 inputs.forEach(input => {
@@ -286,6 +281,24 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'clearSingleContentBtn') {
+      const section = document.getElementById('singleContentSection');
+      if (!section) return;
+
+      const inputs = section.querySelectorAll('input, select, textarea');
+      inputs.forEach(input => {
+        if (input.type === 'file') {
+          input.value = null;
+          const preview = input.nextElementSibling;
+          if (preview && preview.classList.contains('file-preview')) {
+            preview.remove();
+          }
+        } else {
+          input.value = '';
+        }
+      });
+    }
+
     const cancelBtn = e.target.closest('.remove-group-btn');
     if (cancelBtn) {
       const groupWrapper = cancelBtn.closest('.group-wrapper');
@@ -303,7 +316,6 @@ document.addEventListener('DOMContentLoaded', function () {
   submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
 
-    // Inject "none" into empty text inputs
     document.querySelectorAll('.group-wrapper').forEach(wrapper => {
       const inputs = wrapper.querySelectorAll('input, select, textarea');
       inputs.forEach(input => {
@@ -318,7 +330,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       });
 
-      // Inject dummy file if file input is empty
       const fileInputs = wrapper.querySelectorAll('input[type="file"]');
       fileInputs.forEach(input => {
         if (input.files.length === 0) {
