@@ -90,7 +90,7 @@
       <select id="langSelect" class="form-select" name="lang_id">
         {% for lang in languages %}
           <option value="{{ lang.id }}" {% if lang.code == 'en' %}selected{% endif %}>
-            {{ lang.name }}
+            {{ lang.name }} ({{ lang.code }})
           </option>
         {% endfor %}
       </select>
@@ -112,7 +112,6 @@
   </form>
 </div>
 
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const formContainer = document.getElementById('formFieldsContainer');
@@ -121,7 +120,42 @@ document.addEventListener('DOMContentLoaded', function () {
   const componentId = "{{ component.id }}";
   const langSelect = document.getElementById('langSelect');
 
-  // Attach preview for file inputs if user changes file (probably won't happen in readonly mode)
+  // Hide file inputs and add read-only attributes to form controls
+  function makeFieldsReadOnly() {
+    formContainer.querySelectorAll('input, textarea, select').forEach(field => {
+      const type = field.type;
+      if (type === 'file') {
+        field.style.display = 'none';
+      } else if (type === 'checkbox' || type === 'radio') {
+        field.disabled = true;
+      } else if (field.tagName === 'SELECT') {
+        field.disabled = true;
+      } else {
+        field.readOnly = true;
+      }
+    });
+  }
+
+  // Remove values like 'none', 'null', or 'undefined' from fields
+  function cleanNoneValues() {
+    formContainer.querySelectorAll('input, textarea, select').forEach(field => {
+      const val = field.value?.toString().trim().toLowerCase();
+      if (val === 'none' || val === 'null' || val === 'undefined') {
+        field.value = '';
+      }
+
+      const next = field.nextElementSibling;
+      if (
+        next &&
+        next.classList.contains('file-preview') &&
+        next.textContent.toLowerCase().includes('none.')
+      ) {
+        next.remove();
+      }
+    });
+  }
+
+  // Attach file preview for file inputs if user changes file (rare, because inputs hidden)
   function attachFilePreview(input) {
     input.addEventListener('change', function () {
       const file = this.files[0];
@@ -151,44 +185,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Make all form fields readonly / disabled and hide file inputs
-  function makeFieldsReadOnly() {
-    formContainer.querySelectorAll('input, textarea, select').forEach(field => {
-      const type = field.type;
-      if (type === 'file') {
-        field.style.display = 'none';
-      } else if (type === 'checkbox' || type === 'radio') {
-        field.disabled = true;
-      } else if (field.tagName === 'SELECT') {
-        field.disabled = true;
-      } else {
-        field.readOnly = true;
-      }
-    });
-  }
-
-  // Clean up input values showing "none", "null", or "undefined"
-  function cleanNoneValues() {
-    formContainer.querySelectorAll('input, textarea, select').forEach(field => {
-      const val = field.value?.toString().trim().toLowerCase();
-      if (val === 'none' || val === 'null' || val === 'undefined') {
-        field.value = '';
-      }
-
-      const next = field.nextElementSibling;
-      if (
-        next &&
-        next.classList.contains('file-preview') &&
-        next.textContent.toLowerCase().includes('none.')
-      ) {
-        next.remove();
-      }
-    });
-  }
-
-  // Load the form HTML for the selected language and content/component
+  // Load form HTML for the selected language
   function loadFields(langId) {
-    fetch(`/content/get_component_form_update/${componentId}/${contentId}/?lang_id=${langId}`)
+    fetch(`/content/view_component_form/${componentId}/${contentId}/?lang_id=${langId}`)
       .then(res => res.json())
       .then(data => {
         if (data.success) {
@@ -198,7 +197,6 @@ document.addEventListener('DOMContentLoaded', function () {
           makeFieldsReadOnly();
           cleanNoneValues();
 
-          // Attach file preview handlers to file inputs (mostly hidden though)
           formContainer.querySelectorAll('input[type="file"]').forEach(attachFilePreview);
 
         } else {
@@ -210,7 +208,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   }
 
-  // Initial load with default selected language
+  // Initial load with default selected language ('en' is pre-selected in template)
   loadFields(langSelect.value);
 
   // Reload form fields when language changes

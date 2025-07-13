@@ -521,19 +521,32 @@ def view_component_form(request, component_id, content_id):
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
+        lang_id = request.GET.get('lang_id')
+        if lang_id:
+            selected_lang = get_object_or_404(Language, id=lang_id)
+            lang_code = selected_lang.code
+        else:
+            lang_code = 'en'  # default fallback
+
+        data_single_lang = content.data_single.get(lang_code, {}) if content.data_single else {}
+
+        # Ensure at least one empty group instance to show fields if none exist
+        raw_group_data = content.data_group.get(lang_code) if content.data_group else None
+        data_group_lang = raw_group_data if raw_group_data else [{}]
+
         form_html = ""
 
         # SINGLE CONTENT
         if component.component_property_single:
             DynamicFormSingle = generate_dynamic_form(component.component_property_single)
-            form_single = DynamicFormSingle(initial=content.data_single)
+            form_single = DynamicFormSingle(initial=data_single_lang)
 
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
 
-                value = content.data_single.get(field_name, '')
+                value = data_single_lang.get(field_name, '')
                 value = "" if str(value).lower() in ["none", "null", "undefined"] else value
 
                 if isinstance(field, (forms.FileField, forms.ImageField)):
@@ -577,8 +590,7 @@ def view_component_form(request, component_id, content_id):
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
-            data_group = content.data_group or []
-            for group_instance in data_group:
+            for group_instance in data_group_lang:
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
                 for field_name, field in form_group.fields.items():
                     field.widget.attrs.update({'class': 'form-control'})
@@ -627,10 +639,10 @@ def view_component_form(request, component_id, content_id):
             'html': form_html,
             'component_name': component.component_name,
             'fields_count': (
-                len(form_single.fields) if component.component_property_single else 0
-            ) + (
-                len(form_group.fields) if component.component_property_group else 0
-            )
+                                len(form_single.fields) if component.component_property_single else 0
+                            ) + (
+                                len(form_group.fields) if component.component_property_group else 0
+                            )
         })
 
     except Exception as e:
@@ -643,20 +655,22 @@ def view_content(request, content_id):
     components = ComponentMapping.objects.filter(is_active=True)
     menu = content.menu
     languages = Language.objects.all()
+    lang_id = request.GET.get('lang_id')
+    selected_lang = get_object_or_404(Language, id=lang_id) if lang_id else None
+    lang_code = selected_lang.code if selected_lang else 'en'
 
-    DynamicFormClassSingle = DynamicFormClassGroup = None
+    data_single_lang = content.data_single.get(lang_code, {}) if content.data_single else {}
+    data_group_lang = content.data_group.get(lang_code, []) if content.data_group else []
+
     form_single = form_group = None
 
     component = components.filter(id=content.component.id).first()
     if component.component_property_single:
-        DynamicFormClassSingle = generate_dynamic_form(component_property=component.component_property_single)
-
+        DynamicFormSingle = generate_dynamic_form(component.component_property_single)
+        form_single = DynamicFormSingle(initial=data_single_lang)
     if component.component_property_group:
-        DynamicFormClassGroup = generate_dynamic_form(component_property=component.component_property_group)
-    if DynamicFormClassSingle:
-        form_single = DynamicFormClassSingle()
-    if DynamicFormClassGroup:
-        form_group = DynamicFormClassGroup()
+        DynamicFormGroup = generate_dynamic_form(component.component_property_group)
+        form_group = DynamicFormGroup(initial=data_group_lang)
 
     context = {
         'languages': languages,
