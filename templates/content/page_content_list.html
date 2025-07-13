@@ -117,7 +117,7 @@
           <tr>
             <th class="fw-semibold py-3">#</th>
             <th class="fw-semibold py-3 text-center">Component</th>
-            <th class="fw-semibold py-3 text-center">Language</th>  <!-- NEW COLUMN -->
+<!--            <th class="fw-semibold py-3 text-center">Language</th>  &lt;!&ndash; NEW COLUMN &ndash;&gt;-->
             <th class="fw-semibold py-3 text-center">Created At</th>
             <th class="fw-semibold py-3 text-center">Actions</th>
           </tr>
@@ -133,13 +133,13 @@
             </td>
 
             <!-- Display language here -->
-            <td class="py-3 text-center">
-              {% if content.lang %}
-                {{ content.lang.name }}  <!-- or whatever attribute holds language name -->
-              {% else %}
-                <span class="text-muted">N/A</span>
-              {% endif %}
-            </td>
+<!--            <td class="py-3 text-center">-->
+<!--              {% if content.lang %}-->
+<!--                {{ content.lang.name }}  &lt;!&ndash; or whatever attribute holds language name &ndash;&gt;-->
+<!--              {% else %}-->
+<!--                <span class="text-muted">N/A</span>-->
+<!--              {% endif %}-->
+<!--            </td>-->
 
             <td class="py-3 text-center">
               {{ content.created_at|date:"M d, Y" }}
