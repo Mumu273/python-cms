@@ -1,14 +1,10 @@
-from mimetypes import guess_type
-
-from django.core.files import File
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponse
-from django.utils.datastructures import MultiValueDict
+from django.http import JsonResponse
 from menu.models import Menu
 from .models import ContentData
 from django.contrib.auth.decorators import login_required
 from component.models import ComponentMapping
-from content.forms import generate_dynamic_form, ContentDataForm
+from content.forms import generate_dynamic_form
 from django.contrib import messages
 from django import forms
 from external.generator.field_generator import generate_dynamic_form
@@ -17,11 +13,12 @@ from language.models import Language
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from external.generator.group_cleaned_data_generator import get_cleaned_data
 from django.forms.widgets import FileInput
-from urllib.parse import urlparse, unquote
-import os
 from core import settings
-from django.core.files.uploadedfile import InMemoryUploadedFile
+from urllib.parse import unquote, urlparse
+import os
+from mimetypes import guess_type
 from io import BytesIO
+from django.core.files.uploadedfile import InMemoryUploadedFile
 
 
 @login_required
@@ -97,7 +94,6 @@ def add_content_data(request, menu_id):
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
-                    lang=lang,
                     is_active = True,
                     defaults={
                         "data_single": content_data_single or None,
@@ -191,11 +187,7 @@ def update_content_data(request, content_id):
                 none_removed_files_group_dict[key.replace("group__", "")] = [f for f in new_files if not isinstance(f, str)]
             elif "none" in request.FILES[key].name and f"existing_{key}" in request.POST:
                 # handle single file restore from existing path
-                from urllib.parse import unquote, urlparse
-                import os
-                from mimetypes import guess_type
-                from io import BytesIO
-                from django.core.files.uploadedfile import InMemoryUploadedFile
+
 
                 existing_url = request.POST.get(f"existing_{key}", "").replace("\\", "/")
                 decoded_url = unquote(existing_url)
@@ -255,7 +247,6 @@ def update_content_data(request, content_id):
                 data_single[lang.code] = content_data_single
                 data_group[lang.code] = content_data_group_list
 
-                content.lang = lang
                 content.data_single = data_single
                 content.data_group = data_group
                 content.save()

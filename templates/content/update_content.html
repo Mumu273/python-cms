@@ -327,7 +327,35 @@ document.addEventListener("DOMContentLoaded", function () {
       dynamicFormFields.classList.add("d-none");
     }
   });
+
+  // *** NEW: Inject dummy none.png files for empty image fields on submit ***
+  updateForm.addEventListener('submit', function (e) {
+    // For single content image fields
+    document.querySelectorAll('input.single-file-field[type="file"]').forEach(input => {
+      if (input.files.length === 0) {
+        const blob = new Blob(['dummy content'], { type: 'image/png' });
+        const file = new File([blob], 'none.png', { type: 'image/png' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+      }
+    });
+
+    // For group content image fields
+    document.querySelectorAll('.group-wrapper').forEach(wrapper => {
+      wrapper.querySelectorAll('input[type="file"]').forEach(input => {
+        if (input.files.length === 0) {
+          const blob = new Blob(['dummy content'], { type: 'image/png' });
+          const file = new File([blob], 'none.png', { type: 'image/png' });
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          input.files = dt.files;
+        }
+      });
+    });
+  });
 });
+
 </script>
 
 {% endblock %}
