@@ -289,6 +289,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  // New helper: Blank out "none" text fields so user sees empty instead of "none"
+  function clearNoneTextValues() {
+    const textInputs = formContainer.querySelectorAll('input[type="text"], textarea');
+    textInputs.forEach(input => {
+      if (input.value.trim().toLowerCase() === 'none') {
+        input.value = '';
+      }
+    });
+  }
+
   function fetchFormFields(langId) {
     fetch(`/content/get_component_form_update/${componentId}/${contentId}/?lang_id=${langId}`)
       .then(res => res.json())
@@ -299,6 +309,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
           initializeFilePreviews();
           initializeGroupButtons();
+          clearNoneTextValues(); // <-- clear "none" right after form loads!
         } else {
           formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
         }
@@ -328,7 +339,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // *** NEW: Inject dummy none.png files for empty image fields on submit ***
+  // *** Inject dummy none.png files for empty image fields on submit ***
   updateForm.addEventListener('submit', function (e) {
     // For single content image fields
     document.querySelectorAll('input.single-file-field[type="file"]').forEach(input => {
@@ -355,6 +366,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 });
+
 
 </script>
 
