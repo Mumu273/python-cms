@@ -3,6 +3,7 @@ import secrets
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.urls import reverse
 
 from external.generator.key_generator import get_keys
 from .models import Project, ProjectCategory
@@ -79,15 +80,22 @@ def update_project_category(request, category_id):
 @login_required
 def delete_project_category(request, category_id):
     category = ProjectCategory.objects.filter(id=category_id).first()
+    show_trash = request.GET.get('show') == 'trash'
     if not category:
         messages.error(request, "Project category not found. Try with a valid category id.")
 
     if request.method == "POST":
+        if show_trash:
+            category.delete()
+            messages.success(request, "Project category successfully deleted permanently!")
+            url = reverse('project_category_list')
+            return redirect(f"{url}?show=trash")
+
         category.is_active = False
         category.save()
         messages.success(request, "Project category successfully deleted!")
         return redirect("project_category_list")
-    return render(request, 'project_category/delete_project_category.html', {"category": category})
+    return render(request, 'project_category/delete_project_category.html', {"category": category, "show_trash": show_trash})
 
 
 @login_required

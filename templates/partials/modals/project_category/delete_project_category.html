@@ -25,23 +25,21 @@
       <div class="modal-body text-center p-4">
         <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
         <p class="fs-5">
-          Are you sure you want to delete
-          <strong>"{{ category.category_name }}"</strong>?
+          Are you sure you want to
+          {% if show_trash %}<span class="text-danger">permanently</span>{% else %}<span class="text-warning">temporarily</span>{% endif %}
+          delete <strong>{{ category.category_name }}</strong>?
         </p>
       </div>
 
       <!-- Footer -->
       <div class="modal-footer justify-content-center border-0 pb-4">
         <form
-          action="{% url 'delete_project_category' category.id %}"
+          action="{% url 'delete_project_category' category.id %}{% if show_trash %}?show=trash{% endif %}"
           method="POST"
           enctype="multipart/form-data"
         >
           {% csrf_token %}
-            <button
-            type="submit"
-            class="btn btn-danger px-4"
-          >
+          <button type="submit" class="btn btn-danger px-4">
             Yes, Delete
           </button>
           <button
