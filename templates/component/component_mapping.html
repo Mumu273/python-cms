@@ -263,10 +263,8 @@
           </div>
         </div>
       </div>
-      {% if not show_trash %}
-        {% include 'component/delete_component.html' with component=component %}
-        {% include 'partials/modals/component/update_component.html' with component=component %}
-      {% endif %}
+      {% include 'component/delete_component.html' with component=component %}
+      {% include 'partials/modals/component/update_component.html' with component=component %}
     {% endfor %}
   {% else %}
     <div class="empty-state">

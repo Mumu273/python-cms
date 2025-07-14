@@ -3,6 +3,7 @@ import json
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.urls import reverse
 
 from project.models import Project
 from .models import ComponentMapping
@@ -108,14 +109,19 @@ def update_component_view(request, component_id):
 @login_required
 def delete_component(request, component_id):
     component = ComponentMapping.objects.filter(id=component_id).first()
+    show_trash = request.GET.get('show') == 'trash'
+    url = reverse('component_mapping_list')
     if not component:
         messages.error(request, "Component not found. Try with a valid project id.")
 
     if request.method == "POST":
-        component.is_active = False
-        component.save()
-        messages.success(request, "Component successfully deleted!")
-        return redirect("component_mapping_list")
-    return render(request, 'component/delete_component.html', {"component": component})
+        if show_trash:
+            component.delete()
+            messages.success(request, "Project category successfully deleted permanently!")
+        else:
+            component.is_active = False
+            component.save()
+            messages.success(request, "Component successfully deleted temporarily!")
+    return redirect(f"{url}?show=trash")
 
 
