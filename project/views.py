@@ -81,6 +81,7 @@ def update_project_category(request, category_id):
 def delete_project_category(request, category_id):
     category = ProjectCategory.objects.filter(id=category_id).first()
     show_trash = request.GET.get('show') == 'trash'
+    url = reverse('project_category_list')
     if not category:
         messages.error(request, "Project category not found. Try with a valid category id.")
 
@@ -88,13 +89,11 @@ def delete_project_category(request, category_id):
         if show_trash:
             category.delete()
             messages.success(request, "Project category successfully deleted permanently!")
-            url = reverse('project_category_list')
-            return redirect(f"{url}?show=trash")
-
-        category.is_active = False
-        category.save()
-        messages.success(request, "Project category successfully deleted!")
-        return redirect("project_category_list")
+        else:
+            category.is_active = False
+            category.save()
+            messages.success(request, "Project category successfully deleted temporarily!")
+        return redirect(f"{url}?show=trash")
     return render(request, 'project_category/delete_project_category.html', {"category": category, "show_trash": show_trash})
 
 
@@ -184,15 +183,20 @@ def update_project(request, project_id):
 @login_required
 def delete_project(request, project_id):
     project = Project.objects.filter(id=project_id).first()
+    show_trash = request.GET.get('show') == 'trash'
+    url = reverse('project_list')
     if not project:
         messages.error(request, "Project not found. Try with a valid project id.")
 
     if request.method == "POST":
-        project.is_active = False
-        project.save()
-        messages.success(request, "Project successfully deleted!")
-        return redirect("project_list")
-    return render(request, 'projects/delete_project.html', {"project": project})
+        if show_trash:
+            project.delete()
+            messages.success(request, "Project category successfully deleted permanently!")
+        else:
+            project.is_active = False
+            project.save()
+            messages.success(request, "Project category successfully deleted temporarily!")
+    return redirect(f"{url}?show=trash")
 
 def download_keys(request, project_id):
     project = get_object_or_404(Project, id=project_id)
