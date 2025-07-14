@@ -1,5 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
+from django.urls import reverse
+
 from menu.models import Menu
 from .models import ContentData
 from django.contrib.auth.decorators import login_required
@@ -713,13 +715,18 @@ def view_content(request, content_id):
 @login_required
 def delete_content(request, content_id):
     content = ContentData.objects.filter(id=content_id).first()
+    show_trash = request.GET.get('show') == 'trash'
+    url = reverse('content_data_list', kwargs={"menu_id":content.menu.id})
     if not content:
         messages.error(request, "Content not found. Try with a valid project id.")
 
     if request.method == "POST":
-        content.is_active = False
-        content.save()
-        messages.success(request, "Content successfully deleted!")
-        return redirect("content_data_list", menu_id=content.menu.id)
-    return render(request, 'partials/modals/content/delete_content.html', {"content": content})
+        if show_trash:
+            content.delete()
+            messages.success(request, "Content successfully deleted permanently!")
+        else:
+            content.is_active = False
+            content.save()
+            messages.success(request, "Content successfully deleted temporarily!")
+    return redirect(f"{url}?show=trash")
 

@@ -117,7 +117,7 @@ def delete_component(request, component_id):
     if request.method == "POST":
         if show_trash:
             component.delete()
-            messages.success(request, "Project category successfully deleted permanently!")
+            messages.success(request, "Component successfully deleted permanently!")
         else:
             component.is_active = False
             component.save()
