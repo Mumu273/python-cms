@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.urls import reverse
 
 from project.models import Project
 from .models import Menu
@@ -106,15 +107,20 @@ def update_menu_view(request, project_id, menu_id):
 @login_required
 def delete_menu(request, project_id, menu_id):
     menu = Menu.objects.filter(id=menu_id).first()
+    show_trash = request.GET.get('show') == 'trash'
+    url = reverse('menu_list', kwargs={'project_id': menu.project.id})
     if not menu:
         messages.error(request, "Menu not found. Try with a valid menu id.")
 
     if request.method == "POST":
-        menu.is_active = False
-        menu.save()
-        messages.success(request, "Menu successfully deleted!")
-        return redirect("menu_list", project_id=project_id)
-    return render(request, 'menus/delete_menu.html', {"menu": menu, "project_id": project_id})
+        if show_trash:
+            menu.delete()
+            messages.success(request, "Menu successfully deleted permanently!")
+        else:
+            menu.is_active = False
+            menu.save()
+            messages.success(request, "Menu successfully deleted!")
+    return redirect(f"{url}?show=trash")
 
 
 

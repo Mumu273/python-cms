@@ -108,7 +108,7 @@
                 class="btn text-muted p-0"
                 data-bs-toggle="modal"
                 data-bs-target="#deleteMenuModal{{ menu.id }}"
-                title="Delete Project"
+                title="Delete Menu"
               >
                 <i class="fas fa-trash-alt"></i>
               </button>
@@ -117,7 +117,7 @@
                   type="button"
                   class="btn btn-sm btn-outline-primary border-0"
                   data-bs-toggle="modal"
-                  data-bs-target="#updateProjectCategoryModal{{ category.id }}"
+                  data-bs-target="#updateMenuModal{{ menu.id }}"
                   title="Edit"
                 >
                   <i class="fas fa-edit"></i>
@@ -128,7 +128,7 @@
                   type="button"
                   class="btn text-muted p-0"
                   data-bs-toggle="modal"
-                  data-bs-target="#deleteProjectCategoryModal{{ category.id }}"
+                  data-bs-target="#deleteMenuModal{{ menu.id }}"
                   title="Delete"
                 >
                   <i class="fas fa-trash-alt"></i>
@@ -146,7 +146,7 @@
         </td>
       </tr>
       <!-- Include update modal for each menu -->
-      {% with menu=menu %}
+      {% with menu=menu project=project %}
         {% include 'partials/modals/update_menu_modal.html' %}
         {% include 'partials/modals/delete_menu_modal.html' %}
       {% endwith %}
