@@ -426,6 +426,7 @@ def get_component_form_update(request, component_id, content_id):
             form_single = DynamicFormSingle(initial=initial_data)
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
+            form_html += '<div id="singleContentSection">'
 
             for field_name, field in form_single.fields.items():
                 field.widget.attrs.update({'class': 'form-control'})
@@ -458,7 +459,18 @@ def get_component_form_update(request, component_id, content_id):
                         {file_preview_html}
                     </div>
                 '''
-            form_html += '</div>'
+
+            form_html += '</div>'  # End singleContentSection
+
+            # Add clear button like in add form
+            form_html += """
+                <div class="group-btns">
+                    <button type="button" class="btn btn-warning btn-sm" id="clearSingleContentBtn">
+                        Clear
+                    </button>
+                </div>
+            """
+            form_html += '</div>'  # End single content outer
 
         # -------------------- GROUP CONTENT SECTION --------------------
         if component.component_property_group:
@@ -495,6 +507,7 @@ def get_component_form_update(request, component_id, content_id):
                         else:
                             file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="">'
 
+
                     form_html += f'''
                         <div class="mb-3">
                             <label class="form-label" for="{field_input_name}">{field.label}</label>
@@ -504,14 +517,13 @@ def get_component_form_update(request, component_id, content_id):
                     '''
                 form_html += '</div>'  # end .group-wrapper
 
-            # ✅ Inject the Add Group Content button at the bottom of the group section
             form_html += """
                 <button type="button" class="btn btn-sm mt-2" id="addGroupContentBtn" style="background-color: #003366; color: white">
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
             form_html += '</div>'  # end #groupContentSection
-            form_html += '</div>'  # end group content outer wrapper
+            form_html += '</div>'  # end outer group section
 
         return JsonResponse({
             'success': True,
@@ -526,6 +538,7 @@ def get_component_form_update(request, component_id, content_id):
 
     except Exception as e:
         return JsonResponse({'success': False, 'error': f"Error loading form: {str(e)}"})
+
 
 
 @login_required

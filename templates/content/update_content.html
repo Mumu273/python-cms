@@ -125,9 +125,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const file = this.files[0];
         if (!file) return;
 
-        // Remove existing preview if any
-        const next = this.nextElementSibling;
-        if (next && (next.tagName === 'IMG' || next.classList.contains('file-preview'))) next.remove();
+        // Remove all previous previews inside the container
+        const container = this.closest('.mb-3') || this.parentElement;
+        if (container) {
+          container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
+        }
 
         if (file.type.startsWith('image/')) {
           const reader = new FileReader();
@@ -148,16 +150,40 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  function addClearButtonToSingleContent() {
+    const clearBtn = document.getElementById("clearSingleContentBtn");
+    if (!clearBtn) return;
+
+    clearBtn.addEventListener("click", function () {
+      const section = document.getElementById("singleContentSection");
+      section.querySelectorAll('input, textarea, select').forEach(input => {
+        if (input.type === "file") {
+          input.value = null;
+
+          // Remove all previews inside the closest container
+          const container = input.closest('.mb-3') || input.parentElement;
+          if (container) {
+            container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
+          }
+        } else {
+          input.value = '';
+        }
+      });
+
+      // Clear hidden existing file inputs
+      section.querySelectorAll('input[type="hidden"]').forEach(hidden => {
+        if (hidden.name.startsWith("existing_")) {
+          hidden.value = '';
+        }
+      });
+    });
+  }
+
   function initializeGroupButtons() {
     const groupSection = document.getElementById("groupContentSection");
     if (!groupSection) return;
 
-    let addGroupBtn = document.getElementById("addGroupContentBtn");
-
-    // Ensure button is placed at the bottom
-    if (addGroupBtn) {
-      groupSection.parentNode.appendChild(addGroupBtn);
-    }
+    const addGroupBtn = document.getElementById("addGroupContentBtn");
 
     if (addGroupBtn) {
       addGroupBtn.addEventListener("click", () => {
@@ -166,35 +192,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const clone = lastWrapper.cloneNode(true);
 
-        // Remove preview images inside clone (target both plain img and file-preview class)
-        clone.querySelectorAll('img, .file-preview').forEach(el => el.remove());
-
-        // Remove hidden inputs that hold existing file URLs for group fields
+        clone.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
         clone.querySelectorAll('input[type="hidden"]').forEach(hiddenInput => {
           if (hiddenInput.name && hiddenInput.name.startsWith('existing__group__')) {
             hiddenInput.remove();
           }
         });
 
-        // Reset values for inputs/selects/textareas
         clone.querySelectorAll('input, select, textarea').forEach(input => {
-          if (input.type === 'file') {
-            input.value = null;
-
-            // Extra safety: remove any preview right after file input
-            const next = input.nextElementSibling;
-            if (next && (next.tagName === 'IMG' || next.classList.contains('file-preview'))) {
-              next.remove();
-            }
-          } else {
-            input.value = '';
-          }
+          input.value = (input.type === 'file') ? null : '';
         });
 
-        // Remove any existing group-btns in clone so you can add fresh ones
         clone.querySelectorAll('.group-btns').forEach(el => el.remove());
 
-        // Add Clear + Remove buttons
+        // Buttons for the cloned group
         const btnWrap = document.createElement('div');
         btnWrap.className = 'group-btns';
 
@@ -203,11 +214,16 @@ document.addEventListener("DOMContentLoaded", function () {
         clearBtn.className = 'btn btn-warning btn-sm';
         clearBtn.textContent = 'Clear';
         clearBtn.onclick = () => {
-          clone.querySelectorAll('input, select, textarea').forEach(input => {
+          const inputs = clone.querySelectorAll('input, select, textarea');
+          inputs.forEach(input => {
             if (input.type === 'file') {
               input.value = null;
-              const preview = input.nextElementSibling;
-              if (preview && preview.classList.contains('file-preview')) preview.remove();
+
+              // Remove all previews inside the container
+              const container = input.closest('.mb-3') || input.parentElement;
+              if (container) {
+                container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
+              }
             } else {
               input.value = '';
             }
@@ -222,7 +238,6 @@ document.addEventListener("DOMContentLoaded", function () {
           const allGroups = groupSection.querySelectorAll('.group-wrapper');
           if (allGroups.length > 1) {
             clone.remove();
-            groupSection.parentNode.appendChild(addGroupBtn); // reposition button
           } else {
             alert("At least one group item must remain.");
           }
@@ -235,11 +250,11 @@ document.addEventListener("DOMContentLoaded", function () {
         groupSection.appendChild(clone);
         groupSection.parentNode.appendChild(addGroupBtn);
 
-        initializeFilePreviews(); // Reattach file preview handlers
+        initializeFilePreviews();
       });
     }
 
-    // Add buttons to each existing group-wrapper on page load
+    // Add clear/remove buttons to all group wrappers on load
     groupSection.querySelectorAll('.group-wrapper').forEach(wrapper => {
       if (wrapper.querySelector('.group-btns')) return;
 
@@ -256,8 +271,12 @@ document.addEventListener("DOMContentLoaded", function () {
         inputs.forEach(input => {
           if (input.type === 'file') {
             input.value = null;
-            const preview = input.nextElementSibling;
-            if (preview && preview.classList.contains('file-preview')) preview.remove();
+
+            // Remove all previews inside container
+            const container = input.closest('.mb-3') || input.parentElement;
+            if (container) {
+              container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
+            }
           } else {
             input.value = '';
           }
@@ -272,7 +291,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const allGroups = groupSection.querySelectorAll('.group-wrapper');
         if (allGroups.length > 1) {
           wrapper.remove();
-          groupSection.parentNode.appendChild(addGroupBtn); // reposition button
         } else {
           alert("At least one group item must remain.");
         }
@@ -282,14 +300,8 @@ document.addEventListener("DOMContentLoaded", function () {
       btnWrap.appendChild(removeBtn);
       wrapper.appendChild(btnWrap);
     });
-
-    // Make sure the add button stays at the bottom
-    if (addGroupBtn) {
-      groupSection.parentNode.appendChild(addGroupBtn);
-    }
   }
 
-  // New helper: Blank out "none" text fields so user sees empty instead of "none"
   function clearNoneTextValues() {
     const textInputs = formContainer.querySelectorAll('input[type="text"], textarea');
     textInputs.forEach(input => {
@@ -308,8 +320,9 @@ document.addEventListener("DOMContentLoaded", function () {
           dynamicFormFields.classList.remove("d-none");
 
           initializeFilePreviews();
+          addClearButtonToSingleContent();
           initializeGroupButtons();
-          clearNoneTextValues(); // <-- blank out "none" on form load
+          clearNoneTextValues();
         } else {
           formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
         }
@@ -340,32 +353,31 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   updateForm.addEventListener('submit', function (e) {
-    // Before submit: Convert empty text fields to 'none'
     formContainer.querySelectorAll('input[type="text"], textarea').forEach(input => {
       if (input.value.trim() === '') {
         input.value = 'none';
       }
     });
 
-    // For single content image fields
+    // Dummy file for empty image fields
+    const createDummyFile = () => {
+      const blob = new Blob(['dummy content'], { type: 'image/png' });
+      return new File([blob], 'none.png', { type: 'image/png' });
+    };
+
     document.querySelectorAll('input.single-file-field[type="file"]').forEach(input => {
       if (input.files.length === 0) {
-        const blob = new Blob(['dummy content'], { type: 'image/png' });
-        const file = new File([blob], 'none.png', { type: 'image/png' });
         const dt = new DataTransfer();
-        dt.items.add(file);
+        dt.items.add(createDummyFile());
         input.files = dt.files;
       }
     });
 
-    // For group content image fields
     document.querySelectorAll('.group-wrapper').forEach(wrapper => {
       wrapper.querySelectorAll('input[type="file"]').forEach(input => {
         if (input.files.length === 0) {
-          const blob = new Blob(['dummy content'], { type: 'image/png' });
-          const file = new File([blob], 'none.png', { type: 'image/png' });
           const dt = new DataTransfer();
-          dt.items.add(file);
+          dt.items.add(createDummyFile());
           input.files = dt.files;
         }
       });
@@ -373,5 +385,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+
+
+
 
 {% endblock %}
