@@ -128,10 +128,10 @@ document.addEventListener('DOMContentLoaded', function () {
       const file = this.files[0];
       if (!file) return;
 
-      let preview = this.nextElementSibling;
-      if (preview && preview.classList.contains('file-preview')) {
-        preview.remove();
-      }
+      const previewContainer = this.closest('.image-field-block')?.querySelector('.image-preview-container');
+      if (!previewContainer) return;
+
+      previewContainer.innerHTML = ''; // Clear previous preview
 
       if (file.type.startsWith('image/')) {
         const reader = new FileReader();
@@ -139,14 +139,14 @@ document.addEventListener('DOMContentLoaded', function () {
           const img = document.createElement('img');
           img.src = e.target.result;
           img.classList.add('file-preview');
-          this.insertAdjacentElement('afterend', img);
+          previewContainer.appendChild(img);
         };
         reader.readAsDataURL(file);
       } else {
         const span = document.createElement('span');
         span.textContent = `Selected file: ${file.name}`;
         span.classList.add('file-preview');
-        this.insertAdjacentElement('afterend', span);
+        previewContainer.appendChild(span);
       }
     });
   }
@@ -170,7 +170,6 @@ document.addEventListener('DOMContentLoaded', function () {
               attachFilePreview(input);
             });
 
-            // Group logic (unchanged)
             const groupContentSection = document.getElementById("groupContentSection");
             const addGroupBtn = document.getElementById("addGroupContentBtn");
 
@@ -186,10 +185,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 inputs.forEach(input => {
                   if (input.type === 'file') {
                     input.value = null;
-                    const next = input.nextElementSibling;
-                    if (next && next.classList.contains('file-preview')) {
-                      next.remove();
-                    }
+                    const previewContainer = input.closest('.image-field-block')?.querySelector('.image-preview-container');
+                    if (previewContainer) previewContainer.innerHTML = '';
                     attachFilePreview(input);
                   } else {
                     input.value = "";
@@ -207,10 +204,8 @@ document.addEventListener('DOMContentLoaded', function () {
                   inputs.forEach(input => {
                     if (input.type === 'file') {
                       input.value = null;
-                      const preview = input.nextElementSibling;
-                      if (preview && preview.classList.contains('file-preview')) {
-                        preview.remove();
-                      }
+                      const previewContainer = input.closest('.image-field-block')?.querySelector('.image-preview-container');
+                      if (previewContainer) previewContainer.innerHTML = '';
                     } else {
                       input.value = '';
                     }
@@ -224,7 +219,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 groupBtns.appendChild(clearBtn);
                 groupBtns.appendChild(removeBtn);
-
                 newGroupWrapper.appendChild(groupBtns);
                 groupContentSection.appendChild(newGroupWrapper);
               });
@@ -245,10 +239,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 inputs.forEach(input => {
                   if (input.type === 'file') {
                     input.value = null;
-                    const preview = input.nextElementSibling;
-                    if (preview && preview.classList.contains('file-preview')) {
-                      preview.remove();
-                    }
+                    const previewContainer = input.closest('.image-field-block')?.querySelector('.image-preview-container');
+                    if (previewContainer) previewContainer.innerHTML = '';
                   } else {
                     input.value = '';
                   }
@@ -289,10 +281,8 @@ document.addEventListener('DOMContentLoaded', function () {
       inputs.forEach(input => {
         if (input.type === 'file') {
           input.value = null;
-          const preview = input.nextElementSibling;
-          if (preview && preview.classList.contains('file-preview')) {
-            preview.remove();
-          }
+          const previewContainer = input.closest('.image-field-block')?.querySelector('.image-preview-container');
+          if (previewContainer) previewContainer.innerHTML = '';
         } else {
           input.value = '';
         }
@@ -384,5 +374,6 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 </script>
+
 
 {% endblock %}

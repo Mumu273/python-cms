@@ -32,6 +32,20 @@ def generate_dynamic_form(component_property, initial_data=None):
 
             fields[field_name] = form_field_class(**kwargs)
 
+            # Add extra fields for image
+            if field_type == "image":
+                fields[f"{field_name}_title"] = forms.CharField(
+                    label="Image Title",
+                    required=False,
+                    initial=initial_data.get(f"{field_name}_title") if initial_data else None
+                )
+                fields[f"{field_name}_alt_text"] = forms.CharField(
+                    label="Alt Text",
+                    required=False,
+                    initial=initial_data.get(f"{field_name}_alt_text") if initial_data else None
+                )
+
     return type("DynamicComponentForm", (forms.Form,), fields)
+
 
 

@@ -80,13 +80,17 @@ def add_content_data(request, menu_id):
 
             if form_single:
                 for key, value in form_single.cleaned_data.items():
-                    content_data_single[key] = get_content_value(request, value)
+                    content_data_single[key] = get_content_value(
+                        request, value, key, request.POST
+                    )
 
             if form_group:
                 for item in form_group.cleaned_data:
                     content_data_group = {}
                     for key, value in item.items():
-                        content_data_group[key] = get_content_value(request, value)
+                        content_data_group[key] = get_content_value(
+                            request, value, key, request.POST
+                        )
                     content_data_group_list.append(content_data_group)
             try:
                 # data_single_lang[f"{lang.code}"] = content_data_single
@@ -324,31 +328,69 @@ def get_component_form(request, component_id):
     try:
         component = get_object_or_404(ComponentMapping, id=component_id)
 
-        form_single = form_group = None
         form_html = ""
+        form_single = form_group = None
 
         if component.component_property_single:
-            DynamicFormSingle = generate_dynamic_form(component_property=component.component_property_single)
+            DynamicFormSingle = generate_dynamic_form(component.component_property_single)
             form_single = DynamicFormSingle()
 
         if component.component_property_group:
-            DynamicFormGroup = generate_dynamic_form(component_property=component.component_property_group)
+            DynamicFormGroup = generate_dynamic_form(component.component_property_group)
             form_group = DynamicFormGroup()
 
-        # SINGLE CONTENT
+        # ========== SINGLE CONTENT ==========
         if form_single:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
             form_html += '<div id="singleContentSection">'
-            for field_name, field in form_single.fields.items():
-                field.widget.attrs.update({'class': 'form-control'})
-                form_html += f'<div class="mb-3">'
-                form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
-                form_html += field.widget.render(field_name, None)
-                form_html += '</div>'
-            form_html += '</div>'  # End of singleContentSection
 
-            # Add clear button styled like group content
+            handled = set()
+
+            for field_name, field in form_single.fields.items():
+                if field_name in handled:
+                    continue
+
+                field.widget.attrs.update({'class': 'form-control'})
+                field_type = field.__class__.__name__.lower()
+
+                if 'image' in field_type:
+                    # Start image block
+                    form_html += f'<div class="image-field-block mb-3 border p-3 rounded">'
+                    form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+                    form_html += field.widget.render(field_name, None)
+                    form_html += '<div class="image-preview-container mt-2"></div>'
+
+                    # Title field
+                    title_key = f"{field_name}_title"
+                    if title_key in form_single.fields:
+                        title_field = form_single.fields[title_key]
+                        title_field.widget.attrs.update({'class': 'form-control mt-2'})
+                        form_html += f'<label for="{title_key}" class="form-label mt-2">Image Title</label>'
+                        form_html += title_field.widget.render(title_key, None)
+                        handled.add(title_key)
+
+                    # Alt text field
+                    alt_key = f"{field_name}_alt_text"
+                    if alt_key in form_single.fields:
+                        alt_field = form_single.fields[alt_key]
+                        alt_field.widget.attrs.update({'class': 'form-control mt-2'})
+                        form_html += f'<label for="{alt_key}" class="form-label mt-2">Alt Text</label>'
+                        form_html += alt_field.widget.render(alt_key, None)
+                        handled.add(alt_key)
+
+                    form_html += '</div>'  # End image block
+
+                else:
+                    form_html += f'<div class="mb-3">'
+                    form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+                    form_html += field.widget.render(field_name, None)
+                    form_html += '</div>'
+
+                handled.add(field_name)
+
+            form_html += '</div>'  # End #singleContentSection
+
             form_html += """
                 <div class="group-btns">
                     <button type="button" class="btn btn-warning btn-sm" id="clearSingleContentBtn">
@@ -356,22 +398,57 @@ def get_component_form(request, component_id):
                     </button>
                 </div>
             """
+            form_html += '</div>'  # End single content wrapper
 
-            form_html += '</div>'  # End of full single content wrapper
-
-        # GROUP CONTENT
+        # ========== GROUP CONTENT ==========
         if form_group:
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
             form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
+
+            handled = set()
+
             for field_name, field in form_group.fields.items():
-                field.widget.attrs.update({'class': 'form-control'})
+                if field_name in handled:
+                    continue
+
                 array_field_name = f"group__{field_name}"
-                form_html += f'<div class="mb-3">'
-                form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
-                form_html += field.widget.render(array_field_name, None)
-                form_html += '</div>'
+                field.widget.attrs.update({'class': 'form-control'})
+                field_type = field.__class__.__name__.lower()
+
+                if 'image' in field_type:
+                    form_html += f'<div class="image-field-block mb-3 border p-3 rounded">'
+                    form_html += f'<label for="{array_field_name}" class="form-label">{field.label}</label>'
+                    form_html += field.widget.render(array_field_name, None)
+                    form_html += '<div class="image-preview-container mt-2"></div>'
+
+                    title_key = f"{field_name}_title"
+                    if title_key in form_group.fields:
+                        title_field = form_group.fields[title_key]
+                        title_field.widget.attrs.update({'class': 'form-control mt-2'})
+                        form_html += f'<label for="group__{title_key}" class="form-label mt-2">Image Title</label>'
+                        form_html += title_field.widget.render(f"group__{title_key}", None)
+                        handled.add(title_key)
+
+                    alt_key = f"{field_name}_alt_text"
+                    if alt_key in form_group.fields:
+                        alt_field = form_group.fields[alt_key]
+                        alt_field.widget.attrs.update({'class': 'form-control mt-2'})
+                        form_html += f'<label for="group__{alt_key}" class="form-label mt-2">Alt Text</label>'
+                        form_html += alt_field.widget.render(f"group__{alt_key}", None)
+                        handled.add(alt_key)
+
+                    form_html += '</div>'  # End image block
+
+                else:
+                    form_html += f'<div class="mb-3">'
+                    form_html += f'<label for="{array_field_name}" class="form-label">{field.label}</label>'
+                    form_html += field.widget.render(array_field_name, None)
+                    form_html += '</div>'
+
+                handled.add(field_name)
+
             form_html += '</div>'  # .group-wrapper
             form_html += '</div>'  # #groupContentSection
 
@@ -380,7 +457,7 @@ def get_component_form(request, component_id):
                     <i class="fas fa-plus-circle me-1"></i>Add Group Content
                 </button>
             """
-            form_html += '</div>'  # Group Content outer div
+            form_html += '</div>'  # End group content wrapper
 
         return JsonResponse({
             'success': True,
