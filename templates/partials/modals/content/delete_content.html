@@ -25,15 +25,20 @@
       <div class="modal-body text-center p-4">
         <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
         <p class="fs-5">
-          Are you sure you want to delete content of component
-          <strong>"{{ content.component.component_name }}"</strong> of {{ content.menu.menu_title }}?
+          Are you sure you want to
+          {% if show_trash %}<span class="text-danger">permanently</span>{% else %}<span class="text-warning">temporarily</span>{% endif %}
+          delete <strong>{{ content.component.component_name }}</strong> of {{ content.menu.menu_title }}?
         </p>
+<!--        <p class="fs-5">-->
+<!--          Are you sure you want to delete content of component-->
+<!--          <strong>"{{ content.component.component_name }}"</strong> of {{ content.menu.menu_title }}?-->
+<!--        </p>-->
       </div>
 
       <!-- Footer -->
       <div class="modal-footer justify-content-center border-0 pb-4">
         <form
-          action="{% url 'delete_content_data' content.id %}"
+          action="{% url 'delete_content_data' content.id %}{% if show_trash %}?show=trash{% endif %}"
           method="POST"
           enctype="multipart/form-data"
         >

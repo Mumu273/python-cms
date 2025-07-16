@@ -40,7 +40,7 @@ def add_content_data(request, menu_id):
         valid_group = True
 
         none_removed_files_group_dict = {}
-        lang = Language.objects.filter(id=request.POST.get('lang', None)).first()
+        # lang = Language.objects.filter(id=request.POST.get('lang', None)).first()
 
         component_id = request.GET.get("component_id") or request.POST.get("component_id")
         component = components.filter(id=component_id).first()
@@ -89,10 +89,10 @@ def add_content_data(request, menu_id):
                         content_data_group[key] = get_content_value(request, value)
                     content_data_group_list.append(content_data_group)
             try:
-                data_single_lang[f"{lang.code}"] = content_data_single
-                data_group_lang[f"{lang.code}"] = content_data_group_list
-                content_data_single = data_single_lang or None
-                content_data_group_list = data_group_lang or None
+                # data_single_lang[f"{lang.code}"] = content_data_single
+                # data_group_lang[f"{lang.code}"] = content_data_group_list
+                # content_data_single = data_single_lang or None
+                # content_data_group_list = data_group_lang or None
                 content, created = ContentData.objects.update_or_create(
                     menu=menu,
                     component=component,
@@ -134,9 +134,9 @@ def update_content_data(request, content_id):
     content = get_object_or_404(ContentData, id=content_id)
     components = ComponentMapping.objects.filter(is_active=True)
     menu = content.menu
-    languages = Language.objects.all()
+    # languages = Language.objects.all()
 
-    lang = languages.filter(id=request.GET.get('lang_id') or request.POST.get('lang')).first()
+    # lang = languages.filter(id=request.GET.get('lang_id') or request.POST.get('lang')).first()
     component = components.filter(id=content.component.id).first()
 
     DynamicFormClassSingle = DynamicFormClassGroup = None
@@ -243,14 +243,14 @@ def update_content_data(request, content_id):
                     content_data_group_list.append(group_data)
 
             try:
-                data_single = content.data_single or {}
-                data_group = content.data_group or {}
+                # data_single = content.data_single or {}
+                # data_group = content.data_group or {}
+                #
+                # data_single[lang.code] = content_data_single
+                # data_group[lang.code] = content_data_group_list
 
-                data_single[lang.code] = content_data_single
-                data_group[lang.code] = content_data_group_list
-
-                content.data_single = data_single
-                content.data_group = data_group
+                content.data_single = content_data_single
+                content.data_group = content_data_group_list
                 content.save()
 
                 messages.success(request, f"Content updated successfully for {component.component_name}!")
@@ -266,13 +266,13 @@ def update_content_data(request, content_id):
 
     else:
         # Populate initial form values from language-specific data
-        initial_single = (content.data_single or {}).get(lang.code, {}) if lang else {}
-        initial_group = (content.data_group or {}).get(lang.code, []) if lang else []
+        # initial_single = (content.data_single or {}).get(lang.code, {}) if lang else {}
+        # initial_group = (content.data_group or {}).get(lang.code, []) if lang else []
 
         if DynamicFormClassSingle:
-            form_single = DynamicFormClassSingle(initial=initial_single)
+            form_single = DynamicFormClassSingle(initial=content.data_single)
         if DynamicFormClassGroup:
-            form_group = DynamicFormClassGroup(initial=initial_group)
+            form_group = DynamicFormClassGroup(initial=content.data_group)
 
     return render(request, 'content/update_content.html', {
         'form_single': form_single,
@@ -281,13 +281,10 @@ def update_content_data(request, content_id):
         'component': component,
         'menu': menu,
         'content': content,
-        'lang': lang,
-        'languages': languages
     })
 
 @login_required
 def content_data_list(request, menu_id):
-    languages = Language.objects.all()
     menu_obj = get_object_or_404(Menu, id=menu_id)
     content_qs = ContentData.objects.filter(menu=menu_id)
     show_trash = request.GET.get('show') == 'trash'
@@ -306,8 +303,8 @@ def content_data_list(request, menu_id):
     except EmptyPage:
         content_qs = paginator.page(paginator.num_pages)
 
-    if request.GET.get("lang"):
-        content_qs = content_qs.filter(lang=request.GET.get("lang"))
+    # if request.GET.get("lang"):
+    #     content_qs = content_qs.filter(lang=request.GET.get("lang"))
 
     # Get all available components for the dropdown
     components = ComponentMapping.objects.all().order_by('component_name')
@@ -316,7 +313,6 @@ def content_data_list(request, menu_id):
         "menu": menu_obj,
         "contents": content_qs,
         "components": components,
-        "languages": languages,
         "show_trash": show_trash,
         "model_name": model_name
     }
@@ -403,16 +399,14 @@ def get_component_form(request, component_id):
             'error': f"Error fetching component form: {str(e)}"
         })
 
-
-
 @login_required
 def get_component_form_update(request, component_id, content_id):
     try:
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
-        lang_id = request.GET.get('lang_id')
-        selected_lang = get_object_or_404(Language, id=lang_id) if lang_id else None
+        # lang_id = request.GET.get('lang_id')
+        # selected_lang = get_object_or_404(Language, id=lang_id) if lang_id else None
 
         form_html = ""
         form_single = form_group = None
@@ -422,8 +416,8 @@ def get_component_form_update(request, component_id, content_id):
             DynamicFormSingle = generate_dynamic_form(component.component_property_single)
 
             initial_data = {}
-            if selected_lang and content.data_single:
-                initial_data = content.data_single.get(selected_lang.code, {})
+            if content.data_single:
+                initial_data = content.data_single
 
             form_single = DynamicFormSingle(initial=initial_data)
             form_html += '<div class="mb-4 p-3 border rounded">'
@@ -483,7 +477,7 @@ def get_component_form_update(request, component_id, content_id):
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
-            data_group = content.data_group.get(selected_lang.code) if selected_lang and content.data_group else []
+            data_group = content.data_group
             if not data_group:
                 data_group = [{}]
 
@@ -541,25 +535,23 @@ def get_component_form_update(request, component_id, content_id):
     except Exception as e:
         return JsonResponse({'success': False, 'error': f"Error loading form: {str(e)}"})
 
-
-
 @login_required
 def view_component_form(request, component_id, content_id):
     try:
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
-        lang_id = request.GET.get('lang_id')
-        if lang_id:
-            selected_lang = get_object_or_404(Language, id=lang_id)
-            lang_code = selected_lang.code
-        else:
-            lang_code = 'en'  # default fallback
+        # lang_id = request.GET.get('lang_id')
+        # if lang_id:
+        #     selected_lang = get_object_or_404(Language, id=lang_id)
+        #     lang_code = selected_lang.code
+        # else:
+        #     lang_code = 'en'  # default fallback
 
-        data_single_lang = content.data_single.get(lang_code, {}) if content.data_single else {}
+        data_single_lang = content.data_single
 
         # Ensure at least one empty group instance to show fields if none exist
-        raw_group_data = content.data_group.get(lang_code) if content.data_group else None
+        raw_group_data = content.data_group
         data_group_lang = raw_group_data if raw_group_data else [{}]
 
         form_html = ""
@@ -676,19 +668,15 @@ def view_component_form(request, component_id, content_id):
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)})
 
-
 @login_required
 def view_content(request, content_id):
     content = get_object_or_404(ContentData, id=content_id)
     components = ComponentMapping.objects.filter(is_active=True)
     menu = content.menu
-    languages = Language.objects.all()
-    lang_id = request.GET.get('lang_id')
-    selected_lang = get_object_or_404(Language, id=lang_id) if lang_id else None
-    lang_code = selected_lang.code if selected_lang else 'en'
 
-    data_single_lang = content.data_single.get(lang_code, {}) if content.data_single else {}
-    data_group_lang = content.data_group.get(lang_code, []) if content.data_group else []
+
+    data_single_lang = content.data_single if content.data_single else {}
+    data_group_lang = content.data_group if content.data_group else []
 
     form_single = form_group = None
 
@@ -701,7 +689,6 @@ def view_content(request, content_id):
         form_group = DynamicFormGroup(initial=data_group_lang)
 
     context = {
-        'languages': languages,
         'menu': menu,
         'components': components,
         'component': content.component,

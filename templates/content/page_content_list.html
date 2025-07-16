@@ -94,18 +94,18 @@
 </div>
 <div>
   <!-- Language Filter -->
-  <div class="mb-3">
-    <form method="get" class="d-flex align-items-center gap-2">
-      <select id="lang" name="lang" class="form-select" style="width: auto;" onchange="this.form.submit()">
-        <option value="">All Languages</option>
-        {% for lang in languages %}
-          <option value="{{ lang.id }}" {% if request.GET.lang == lang.id|stringformat:"s" %}selected{% endif %}>
-            {{ lang.name }} ({{ lang.code }})
-          </option>
-        {% endfor %}
-      </select>
-    </form>
-  </div>
+<!--  <div class="mb-3">-->
+<!--    <form method="get" class="d-flex align-items-center gap-2">-->
+<!--      <select id="lang" name="lang" class="form-select" style="width: auto;" onchange="this.form.submit()">-->
+<!--        <option value="">All Languages</option>-->
+<!--        {% for lang in languages %}-->
+<!--          <option value="{{ lang.id }}" {% if request.GET.lang == lang.id|stringformat:"s" %}selected{% endif %}>-->
+<!--            {{ lang.name }} ({{ lang.code }})-->
+<!--          </option>-->
+<!--        {% endfor %}-->
+<!--      </select>-->
+<!--    </form>-->
+<!--  </div>-->
 
 
 <!-- Content Table -->

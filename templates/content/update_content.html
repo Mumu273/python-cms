@@ -72,23 +72,23 @@
     </div>
 
     <!-- Language Select Field -->
-    <div class="mb-4">
-      <label for="langSelect" class="form-label fw-semibold">
-        <i class="fas fa-language me-1"></i>Select Language
-      </label>
-      <select class="form-select" id="langSelect" name="lang" required>
-        <option value="">Choose a language...</option>
-        {% for l in languages %}
-          <option value="{{ l.id }}"
-            {% if lang and lang.id == l.id %}selected{% elif not lang and l.code == 'en' %}selected{% endif %}>
-            {{ l.name }} ({{ l.code }})
-          </option>
-        {% endfor %}
-      </select>
-      <div class="form-text">
-        <i class="fas fa-info-circle me-1"></i>Select the language for this content
-      </div>
-    </div>
+<!--    <div class="mb-4">-->
+<!--      <label for="langSelect" class="form-label fw-semibold">-->
+<!--        <i class="fas fa-language me-1"></i>Select Language-->
+<!--      </label>-->
+<!--      <select class="form-select" id="langSelect" name="lang" required>-->
+<!--        <option value="">Choose a language...</option>-->
+<!--        {% for l in languages %}-->
+<!--          <option value="{{ l.id }}"-->
+<!--            {% if lang and lang.id == l.id %}selected{% elif not lang and l.code == 'en' %}selected{% endif %}>-->
+<!--            {{ l.name }} ({{ l.code }})-->
+<!--          </option>-->
+<!--        {% endfor %}-->
+<!--      </select>-->
+<!--      <div class="form-text">-->
+<!--        <i class="fas fa-info-circle me-1"></i>Select the language for this content-->
+<!--      </div>-->
+<!--    </div>-->
 
     <!-- Dynamic form fields will be loaded here -->
     <div id="dynamicFormFields" class="d-none">
@@ -116,7 +116,6 @@ document.addEventListener("DOMContentLoaded", function () {
   const dynamicFormFields = document.getElementById("dynamicFormFields");
   const contentId = "{{ content.id }}";
   const componentId = "{{ component.id }}";
-  const langSelect = document.getElementById("langSelect");
   const updateForm = document.getElementById("updateContentForm");
 
   function initializeFilePreviews() {
@@ -125,7 +124,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const file = this.files[0];
         if (!file) return;
 
-        // Remove all previous previews inside the container
         const container = this.closest('.mb-3') || this.parentElement;
         if (container) {
           container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
@@ -159,8 +157,6 @@ document.addEventListener("DOMContentLoaded", function () {
       section.querySelectorAll('input, textarea, select').forEach(input => {
         if (input.type === "file") {
           input.value = null;
-
-          // Remove all previews inside the closest container
           const container = input.closest('.mb-3') || input.parentElement;
           if (container) {
             container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
@@ -170,7 +166,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       });
 
-      // Clear hidden existing file inputs
       section.querySelectorAll('input[type="hidden"]').forEach(hidden => {
         if (hidden.name.startsWith("existing_")) {
           hidden.value = '';
@@ -191,7 +186,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!lastWrapper) return;
 
         const clone = lastWrapper.cloneNode(true);
-
         clone.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
         clone.querySelectorAll('input[type="hidden"]').forEach(hiddenInput => {
           if (hiddenInput.name && hiddenInput.name.startsWith('existing__group__')) {
@@ -205,7 +199,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         clone.querySelectorAll('.group-btns').forEach(el => el.remove());
 
-        // Buttons for the cloned group
         const btnWrap = document.createElement('div');
         btnWrap.className = 'group-btns';
 
@@ -218,8 +211,6 @@ document.addEventListener("DOMContentLoaded", function () {
           inputs.forEach(input => {
             if (input.type === 'file') {
               input.value = null;
-
-              // Remove all previews inside the container
               const container = input.closest('.mb-3') || input.parentElement;
               if (container) {
                 container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
@@ -254,7 +245,6 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
-    // Add clear/remove buttons to all group wrappers on load
     groupSection.querySelectorAll('.group-wrapper').forEach(wrapper => {
       if (wrapper.querySelector('.group-btns')) return;
 
@@ -271,8 +261,6 @@ document.addEventListener("DOMContentLoaded", function () {
         inputs.forEach(input => {
           if (input.type === 'file') {
             input.value = null;
-
-            // Remove all previews inside container
             const container = input.closest('.mb-3') || input.parentElement;
             if (container) {
               container.querySelectorAll('img.file-preview, span.file-preview').forEach(el => el.remove());
@@ -303,16 +291,15 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function clearNoneTextValues() {
-    const textInputs = formContainer.querySelectorAll('input[type="text"], textarea');
-    textInputs.forEach(input => {
+    formContainer.querySelectorAll('input[type="text"], textarea').forEach(input => {
       if (input.value.trim().toLowerCase() === 'none') {
         input.value = '';
       }
     });
   }
 
-  function fetchFormFields(langId) {
-    fetch(`/content/get_component_form_update/${componentId}/${contentId}/?lang_id=${langId}`)
+  function fetchFormFields() {
+    fetch(`/content/get_component_form_update/${componentId}/${contentId}/`)
       .then(res => res.json())
       .then(data => {
         if (data.success) {
@@ -326,31 +313,13 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
           formContainer.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
         }
+      })
+      .catch(() => {
+        formContainer.innerHTML = `<div class="alert alert-danger">Failed to load content form.</div>`;
       });
   }
 
-  function updateURLWithLang(langId) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("lang_id", langId);
-    window.history.replaceState({}, '', url);
-    updateForm.action = url.pathname + url.search;
-  }
-
-  if (langSelect.value) {
-    updateURLWithLang(langSelect.value);
-    fetchFormFields(langSelect.value);
-  }
-
-  langSelect.addEventListener("change", function () {
-    const langId = this.value;
-    if (langId) {
-      updateURLWithLang(langId);
-      fetchFormFields(langId);
-    } else {
-      formContainer.innerHTML = "";
-      dynamicFormFields.classList.add("d-none");
-    }
-  });
+  fetchFormFields(); // Load once, no language involved
 
   updateForm.addEventListener('submit', function (e) {
     formContainer.querySelectorAll('input[type="text"], textarea').forEach(input => {
@@ -359,7 +328,6 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
-    // Dummy file for empty image fields
     const createDummyFile = () => {
       const blob = new Blob(['dummy content'], { type: 'image/png' });
       return new File([blob], 'none.png', { type: 'image/png' });
@@ -385,6 +353,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+
 
 
 

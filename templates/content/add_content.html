@@ -59,22 +59,22 @@
       </div>
     </div>
 
-    <div class="mb-4">
-      <label for="langSelect" class="form-label fw-semibold">
-        <i class="fas fa-language me-1"></i>Select Language
-      </label>
-      <select class="form-select" id="langSelect" name="lang" required>
-        <option value="">Choose a language...</option>
-        {% for lang in languages %}
-          <option value="{{ lang.id }}" {% if lang.is_default %}selected{% endif %}>
-            {{ lang.name }} ({{ lang.code }})
-          </option>
-        {% endfor %}
-      </select>
-      <div class="form-text">
-        <i class="fas fa-info-circle me-1"></i>Select the language for this content
-      </div>
-    </div>
+<!--    <div class="mb-4">-->
+<!--      <label for="langSelect" class="form-label fw-semibold">-->
+<!--        <i class="fas fa-language me-1"></i>Select Language-->
+<!--      </label>-->
+<!--      <select class="form-select" id="langSelect" name="lang" required>-->
+<!--        <option value="">Choose a language...</option>-->
+<!--        {% for lang in languages %}-->
+<!--          <option value="{{ lang.id }}" {% if lang.is_default %}selected{% endif %}>-->
+<!--            {{ lang.name }} ({{ lang.code }})-->
+<!--          </option>-->
+<!--        {% endfor %}-->
+<!--      </select>-->
+<!--      <div class="form-text">-->
+<!--        <i class="fas fa-info-circle me-1"></i>Select the language for this content-->
+<!--      </div>-->
+<!--    </div>-->
 
     <div class="mb-4">
       <label for="componentSelect" class="form-label fw-semibold">
