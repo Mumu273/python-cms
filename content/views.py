@@ -619,17 +619,8 @@ def view_component_form(request, component_id, content_id):
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
-        # lang_id = request.GET.get('lang_id')
-        # if lang_id:
-        #     selected_lang = get_object_or_404(Language, id=lang_id)
-        #     lang_code = selected_lang.code
-        # else:
-        #     lang_code = 'en'  # default fallback
-
-        data_single_lang = content.data_single
-
-        # Ensure at least one empty group instance to show fields if none exist
-        raw_group_data = content.data_group
+        data_single_lang = content.data_single or {}
+        raw_group_data = content.data_group or [{}]
         data_group_lang = raw_group_data if raw_group_data else [{}]
 
         form_html = ""
@@ -641,106 +632,189 @@ def view_component_form(request, component_id, content_id):
 
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
-            for field_name, field in form_single.fields.items():
-                field.widget.attrs.update({'class': 'form-control'})
+            form_html += '<div id="singleContentSection">'
 
-                value = data_single_lang.get(field_name, '')
+            handled = set()
+
+            for field_name, field in form_single.fields.items():
+                if field_name in handled:
+                    continue
+
+                field.widget.attrs.update({'class': 'form-control'})
+                value = data_single_lang.get(field_name, None)
                 value = "" if str(value).lower() in ["none", "null", "undefined"] else value
 
-                if isinstance(field, (forms.FileField, forms.ImageField)):
-                    if isinstance(value, str) and value.lower().startswith('none'):
-                        value = None
+                field_type = field.__class__.__name__.lower()
 
-                readonly_attrs = {}
+                # readonly or display:none based on field type
+                readonly_attrs = {'readonly': 'readonly'}
                 if isinstance(field, (forms.FileField, forms.ImageField)):
                     readonly_attrs = {'style': 'display:none;'}
                 elif isinstance(field.widget, (forms.Textarea, forms.Select)):
                     readonly_attrs = {'disabled': 'disabled'}
+
+                # Render the field widget with pre-filled value & readonly attrs
+                rendered_field = field.widget.render(field_name, value, attrs=readonly_attrs)
+
+                if 'image' in field_type:
+                    # Image block container
+                    form_html += f'<div class="image-field-block mb-3 border p-3 rounded">'
+                    form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+                    form_html += rendered_field
+
+                    # Image preview (if file/url available)
+                    if value:
+                        file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+                        if file_url:
+                            if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
+                                form_html += f'<div class="image-preview-container mt-2"><img src="{file_url}" alt="Image preview" style="max-width: 150px;"></div>'
+                            else:
+                                form_html += f'<div class="image-preview-container mt-2"><a href="{file_url}" target="_blank">Current file</a></div>'
+                    else:
+                        form_html += '<div class="image-preview-container mt-2"></div>'
+
+                    # Image title field
+                    title_key = f"{field_name}_title"
+                    if title_key in form_single.fields:
+                        title_value = data_single_lang.get(title_key, '')
+                        title_field = form_single.fields[title_key]
+                        title_field.widget.attrs.update({'class': 'form-control mt-2', 'readonly': 'readonly'})
+                        rendered_title = title_field.widget.render(title_key, title_value)
+                        form_html += f'<label for="{title_key}" class="form-label mt-2">Image Title</label>'
+                        form_html += rendered_title
+                        handled.add(title_key)
+
+                    # Image alt text field
+                    alt_key = f"{field_name}_alt_text"
+                    if alt_key in form_single.fields:
+                        alt_value = data_single_lang.get(alt_key, '')
+                        alt_field = form_single.fields[alt_key]
+                        alt_field.widget.attrs.update({'class': 'form-control mt-2', 'readonly': 'readonly'})
+                        rendered_alt = alt_field.widget.render(alt_key, alt_value)
+                        form_html += f'<label for="{alt_key}" class="form-label mt-2">Alt Text</label>'
+                        form_html += rendered_alt
+                        handled.add(alt_key)
+
+                    form_html += '</div>'  # close image-field-block
+
                 else:
-                    readonly_attrs = {'readonly': 'readonly'}
+                    form_html += f'<div class="mb-3">'
+                    form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+                    form_html += rendered_field
+                    form_html += '</div>'
 
-                rendered = field.widget.render(name=field_name, value=value, attrs=readonly_attrs)
+                handled.add(field_name)
 
-                file_preview_html = ""
-                if isinstance(field, (forms.FileField, forms.ImageField)) and value:
-                    file_url = value if isinstance(value, str) else getattr(value, 'url', None)
-                    if file_url:
-                        if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
-                            file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
-                        else:
-                            file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+            form_html += '</div>'  # end #singleContentSection
 
-                form_html += f'''
-                    <div class="mb-3">
-                        <label class="form-label" for="{field_name}">{field.label}</label>
-                        {rendered}
-                        {file_preview_html}
-                    </div>
-                '''
-            form_html += '</div>'
+            form_html += """
+                <div class="group-btns">
+                    <button type="button" class="btn btn-warning btn-sm" id="clearSingleContentBtn">
+                        Clear
+                    </button>
+                </div>
+            """
+            form_html += '</div>'  # end single content wrapper
 
         # GROUP CONTENT
         if component.component_property_group:
             DynamicFormGroup = generate_dynamic_form(component.component_property_group)
-            form_group = DynamicFormGroup()
 
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
+            # For each group instance, render a wrapper with fields prefilled
             for group_instance in data_group_lang:
+                form_group = DynamicFormGroup(initial=group_instance)
+
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
+                handled = set()
+
                 for field_name, field in form_group.fields.items():
-                    field.widget.attrs.update({'class': 'form-control'})
+                    if field_name in handled:
+                        continue
 
                     array_field_name = f"group__{field_name}"
-                    value = group_instance.get(field_name, '')
+                    field.widget.attrs.update({'class': 'form-control'})
+                    value = group_instance.get(field_name, None)
                     value = "" if str(value).lower() in ["none", "null", "undefined"] else value
 
-                    if isinstance(field, (forms.FileField, forms.ImageField)):
-                        if isinstance(value, str) and value.lower().startswith('none'):
-                            value = None
+                    field_type = field.__class__.__name__.lower()
 
-                    readonly_attrs = {}
+                    readonly_attrs = {'readonly': 'readonly'}
                     if isinstance(field, (forms.FileField, forms.ImageField)):
                         readonly_attrs = {'style': 'display:none;'}
                     elif isinstance(field.widget, (forms.Textarea, forms.Select)):
                         readonly_attrs = {'disabled': 'disabled'}
+
+                    rendered_field = field.widget.render(array_field_name, value, attrs=readonly_attrs)
+
+                    if 'image' in field_type:
+                        form_html += f'<div class="image-field-block mb-3 border p-3 rounded">'
+                        form_html += f'<label for="{array_field_name}" class="form-label">{field.label}</label>'
+                        form_html += rendered_field
+
+                        if value:
+                            file_url = value if isinstance(value, str) else getattr(value, 'url', None)
+                            if file_url:
+                                if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
+                                    form_html += f'<div class="image-preview-container mt-2"><img src="{file_url}" alt="Image preview" style="max-width: 150px;"></div>'
+                                else:
+                                    form_html += f'<div class="image-preview-container mt-2"><a href="{file_url}" target="_blank">Current file</a></div>'
+                        else:
+                            form_html += '<div class="image-preview-container mt-2"></div>'
+
+                        title_key = f"{field_name}_title"
+                        if title_key in form_group.fields:
+                            title_value = group_instance.get(title_key, '')
+                            title_field = form_group.fields[title_key]
+                            title_field.widget.attrs.update({'class': 'form-control mt-2', 'readonly': 'readonly'})
+                            rendered_title = title_field.widget.render(f"group__{title_key}", title_value)
+                            form_html += f'<label for="group__{title_key}" class="form-label mt-2">Image Title</label>'
+                            form_html += rendered_title
+                            handled.add(title_key)
+
+                        alt_key = f"{field_name}_alt_text"
+                        if alt_key in form_group.fields:
+                            alt_value = group_instance.get(alt_key, '')
+                            alt_field = form_group.fields[alt_key]
+                            alt_field.widget.attrs.update({'class': 'form-control mt-2', 'readonly': 'readonly'})
+                            rendered_alt = alt_field.widget.render(f"group__{alt_key}", alt_value)
+                            form_html += f'<label for="group__{alt_key}" class="form-label mt-2">Alt Text</label>'
+                            form_html += rendered_alt
+                            handled.add(alt_key)
+
+                        form_html += '</div>'  # close image-field-block
+
                     else:
-                        readonly_attrs = {'readonly': 'readonly'}
+                        form_html += f'<div class="mb-3">'
+                        form_html += f'<label for="{array_field_name}" class="form-label">{field.label}</label>'
+                        form_html += rendered_field
+                        form_html += '</div>'
 
-                    rendered = field.widget.render(name=array_field_name, value=value, attrs=readonly_attrs)
+                    handled.add(field_name)
 
-                    file_preview_html = ""
-                    if isinstance(field, (forms.FileField, forms.ImageField)) and value:
-                        file_url = value if isinstance(value, str) else getattr(value, 'url', None)
-                        if file_url:
-                            if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
-                                file_preview_html = f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
-                            else:
-                                file_preview_html = f'<br><a href="{file_url}" target="_blank">Current file</a>'
+                form_html += '</div>'  # close .group-wrapper
 
-                    form_html += f'''
-                        <div class="mb-3">
-                            <label class="form-label" for="{array_field_name}">{field.label}</label>
-                            {rendered}
-                            {file_preview_html}
-                        </div>
-                    '''
-                form_html += '</div>'  # close group-wrapper
+            form_html += '</div>'  # close #groupContentSection
 
-            form_html += '</div>'  # close groupContentSection
-            form_html += '</div>'  # close group form block
+            form_html += """
+                <button type="button" class="btn btn-sm" id="addGroupContentBtn" style="background-color: #003366; color: white">
+                    <i class="fas fa-plus-circle me-1"></i>Add Group Content
+                </button>
+            """
+            form_html += '</div>'  # close group content wrapper
 
         return JsonResponse({
             'success': True,
             'html': form_html,
             'component_name': component.component_name,
             'fields_count': (
-                                len(form_single.fields) if component.component_property_single else 0
-                            ) + (
-                                len(form_group.fields) if component.component_property_group else 0
-                            )
+                len(form_single.fields) if component.component_property_single else 0
+            ) + (
+                len(form_group.fields) if component.component_property_group else 0
+            )
         })
 
     except Exception as e:
