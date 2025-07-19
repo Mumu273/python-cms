@@ -569,21 +569,19 @@ def get_component_form_update(request, component_id, content_id):
         # ========== GROUP CONTENT SECTION ==========
         if component.component_property_group:
             DynamicFormGroup = generate_dynamic_form(component.component_property_group)
-            form_group = DynamicFormGroup()
             data_group = content.data_group or [{}]
 
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
-            handled_global = set()
-
             for group_instance in data_group:
+                form_group = DynamicFormGroup(initial=group_instance)
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
                 handled = set()
 
                 for field_name, field in form_group.fields.items():
-                    if field_name in handled or field_name in handled_global:
+                    if field_name in handled:
                         continue
 
                     field.widget.attrs.update({'class': 'form-control'})
@@ -596,7 +594,6 @@ def get_component_form_update(request, component_id, content_id):
                         form_html += f'<label for="{field_input_name}" class="form-label">{field.label}</label>'
                         form_html += field.widget.render(field_input_name, value)
 
-                        # Preview + hidden
                         file_url = value if isinstance(value, str) else getattr(value, 'url', None)
                         preview_html = ""
                         if file_url:
@@ -639,7 +636,6 @@ def get_component_form_update(request, component_id, content_id):
                         '''
 
                     handled.add(field_name)
-                    handled_global.add(field_name)
 
                 form_html += '</div>'  # end .group-wrapper
 
