@@ -21,14 +21,14 @@ def get_content_value(request, value, field_name=None, post_data=None):
 
             url = request.build_absolute_uri(settings.MEDIA_URL + file_path)
 
-            if post_data and field_name:
-                alt = post_data.get(f"{field_name}_alt_text")
-                title = post_data.get(f"{field_name}_image_title")
-                return {
-                    "url": url,
-                    "alt_text": alt,
-                    "image_title": title,
-                }
+             # if post_data and field_name:
+                # alt = post_data.pop(f"{field_name}_alt_text", [""])[0]
+                # title = post_data.pop(f"{field_name}_title", [""])[0]
+                # return {
+                #     "url": url,
+                #     "alt_text": alt,
+                #     "image_title": title,
+                # }
             return url
         else:
             return file_obj.name

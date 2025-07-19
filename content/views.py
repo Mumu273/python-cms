@@ -79,9 +79,10 @@ def add_content_data(request, menu_id):
             content_data_group_list = []
 
             if form_single:
+                post_data = request.POST.copy()
                 for key, value in form_single.cleaned_data.items():
                     content_data_single[key] = get_content_value(
-                        request, value, key, request.POST
+                        request, value, key, post_data
                     )
 
             if form_group:
