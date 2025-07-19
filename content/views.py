@@ -483,60 +483,80 @@ def get_component_form_update(request, component_id, content_id):
         component = get_object_or_404(ComponentMapping, id=component_id)
         content = get_object_or_404(ContentData, id=content_id, component=component)
 
-        # lang_id = request.GET.get('lang_id')
-        # selected_lang = get_object_or_404(Language, id=lang_id) if lang_id else None
-
         form_html = ""
         form_single = form_group = None
 
-        # -------------------- SINGLE CONTENT SECTION --------------------
+        # ========== SINGLE CONTENT SECTION ==========
         if component.component_property_single:
             DynamicFormSingle = generate_dynamic_form(component.component_property_single)
-
-            initial_data = {}
-            if content.data_single:
-                initial_data = content.data_single
-
+            initial_data = content.data_single or {}
             form_single = DynamicFormSingle(initial=initial_data)
+
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-primary">Single Content</h6>'
             form_html += '<div id="singleContentSection">'
 
+            handled = set()
+
             for field_name, field in form_single.fields.items():
+                if field_name in handled:
+                    continue
+
                 field.widget.attrs.update({'class': 'form-control'})
+                field_type = field.__class__.__name__.lower()
                 value = initial_data.get(field_name)
 
-                if isinstance(field.widget, FileInput):
-                    field.widget.attrs.update({'class': 'form-control single-file-field'})
+                if isinstance(field.widget, FileInput) or 'image' in field_type:
+                    # Start image block
+                    form_html += f'<div class="image-field-block mb-3 border p-3 rounded">'
+                    form_html += f'<label for="{field_name}" class="form-label">{field.label}</label>'
+                    form_html += field.widget.render(field_name, value)
 
-                rendered = field.widget.render(name=field_name, value=value)
-
-                file_preview_html = ""
-                if isinstance(field.widget, FileInput):
-                    existing_input_name = f"existing_{field_name}"
+                    # Preview + hidden field
                     file_url = value if isinstance(value, str) else getattr(value, 'url', None)
-
+                    preview_html = ""
                     if file_url:
                         if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
-                            file_preview_html += f'<br><img src="{file_url}" alt="File" style="max-width: 150px; margin-top: 5px;">'
+                            preview_html += f'<div class="image-preview-container mt-2"><img src="{file_url}" alt="Image" style="max-width: 150px;"></div>'
                         else:
-                            file_preview_html += f'<br><a href="{file_url}" target="_blank">Current file</a>'
-                        file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="{file_url}">'
+                            preview_html += f'<div class="image-preview-container mt-2"><a href="{file_url}" target="_blank">Current File</a></div>'
+                        preview_html += f'<input type="hidden" name="existing_{field_name}" value="{file_url}">'
                     else:
-                        file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="">'
+                        preview_html += f'<input type="hidden" name="existing_{field_name}" value="">'
+                    form_html += preview_html
 
+                    # Title field
+                    title_key = f"{field_name}_title"
+                    if title_key in form_single.fields:
+                        title_val = initial_data.get(title_key, "")
+                        title_field = form_single.fields[title_key]
+                        title_field.widget.attrs.update({'class': 'form-control mt-2'})
+                        form_html += f'<label for="{title_key}" class="form-label mt-2">Image Title</label>'
+                        form_html += title_field.widget.render(title_key, title_val)
+                        handled.add(title_key)
 
-                form_html += f'''
-                    <div class="mb-3">
-                        <label class="form-label" for="{field_name}">{field.label}</label>
-                        {rendered}
-                        {file_preview_html}
-                    </div>
-                '''
+                    # Alt text field
+                    alt_key = f"{field_name}_alt_text"
+                    if alt_key in form_single.fields:
+                        alt_val = initial_data.get(alt_key, "")
+                        alt_field = form_single.fields[alt_key]
+                        alt_field.widget.attrs.update({'class': 'form-control mt-2'})
+                        form_html += f'<label for="{alt_key}" class="form-label mt-2">Alt Text</label>'
+                        form_html += alt_field.widget.render(alt_key, alt_val)
+                        handled.add(alt_key)
+
+                    form_html += '</div>'  # End image block
+                else:
+                    form_html += f'''
+                        <div class="mb-3">
+                            <label class="form-label" for="{field_name}">{field.label}</label>
+                            {field.widget.render(field_name, value)}
+                        </div>
+                    '''
+
+                handled.add(field_name)
 
             form_html += '</div>'  # End singleContentSection
-
-            # Add clear button like in add form
             form_html += """
                 <div class="group-btns">
                     <button type="button" class="btn btn-warning btn-sm" id="clearSingleContentBtn">
@@ -544,51 +564,83 @@ def get_component_form_update(request, component_id, content_id):
                     </button>
                 </div>
             """
-            form_html += '</div>'  # End single content outer
+            form_html += '</div>'  # End single content wrapper
 
-        # -------------------- GROUP CONTENT SECTION --------------------
+        # ========== GROUP CONTENT SECTION ==========
         if component.component_property_group:
             DynamicFormGroup = generate_dynamic_form(component.component_property_group)
             form_group = DynamicFormGroup()
+            data_group = content.data_group or [{}]
 
             form_html += '<div class="mb-4 p-3 border rounded">'
             form_html += '<h6 class="text-success">Group Content</h6>'
             form_html += '<div id="groupContentSection">'
 
-            data_group = content.data_group
-            if not data_group:
-                data_group = [{}]
+            handled_global = set()
 
             for group_instance in data_group:
                 form_html += '<div class="group-wrapper mb-3 border p-3 rounded">'
+                handled = set()
+
                 for field_name, field in form_group.fields.items():
+                    if field_name in handled or field_name in handled_global:
+                        continue
+
                     field.widget.attrs.update({'class': 'form-control'})
+                    field_type = field.__class__.__name__.lower()
                     field_input_name = f"group__{field_name}"
                     value = group_instance.get(field_name)
-                    rendered = field.widget.render(name=field_input_name, value=value)
 
-                    file_preview_html = ""
-                    if isinstance(field.widget, FileInput):
-                        existing_input_name = f"existing__group__{field_name}"
+                    if isinstance(field.widget, FileInput) or 'image' in field_type:
+                        form_html += f'<div class="image-field-block mb-3 border p-3 rounded">'
+                        form_html += f'<label for="{field_input_name}" class="form-label">{field.label}</label>'
+                        form_html += field.widget.render(field_input_name, value)
+
+                        # Preview + hidden
                         file_url = value if isinstance(value, str) else getattr(value, 'url', None)
-
+                        preview_html = ""
                         if file_url:
                             if file_url.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif')):
-                                file_preview_html += f'<br><img src="{file_url}" alt="File" style="max-width: 150px;">'
+                                preview_html += f'<div class="image-preview-container mt-2"><img src="{file_url}" alt="Image" style="max-width: 150px;"></div>'
                             else:
-                                file_preview_html += f'<br><a href="{file_url}" target="_blank">Current file</a>'
-                            file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="{file_url}">'
+                                preview_html += f'<div class="image-preview-container mt-2"><a href="{file_url}" target="_blank">Current File</a></div>'
+                            preview_html += f'<input type="hidden" name="existing__group__{field_name}" value="{file_url}">'
                         else:
-                            file_preview_html += f'<input type="hidden" name="{existing_input_name}" value="">'
+                            preview_html += f'<input type="hidden" name="existing__group__{field_name}" value="">'
+                        form_html += preview_html
 
+                        # Title field
+                        title_key = f"{field_name}_title"
+                        if title_key in form_group.fields:
+                            title_val = group_instance.get(title_key, "")
+                            title_field = form_group.fields[title_key]
+                            title_field.widget.attrs.update({'class': 'form-control mt-2'})
+                            form_html += f'<label for="group__{title_key}" class="form-label mt-2">Image Title</label>'
+                            form_html += title_field.widget.render(f"group__{title_key}", title_val)
+                            handled.add(title_key)
 
-                    form_html += f'''
-                        <div class="mb-3">
-                            <label class="form-label" for="{field_input_name}">{field.label}</label>
-                            {rendered}
-                            {file_preview_html}
-                        </div>
-                    '''
+                        # Alt text field
+                        alt_key = f"{field_name}_alt_text"
+                        if alt_key in form_group.fields:
+                            alt_val = group_instance.get(alt_key, "")
+                            alt_field = form_group.fields[alt_key]
+                            alt_field.widget.attrs.update({'class': 'form-control mt-2'})
+                            form_html += f'<label for="group__{alt_key}" class="form-label mt-2">Alt Text</label>'
+                            form_html += alt_field.widget.render(f"group__{alt_key}", alt_val)
+                            handled.add(alt_key)
+
+                        form_html += '</div>'  # End image block
+                    else:
+                        form_html += f'''
+                            <div class="mb-3">
+                                <label class="form-label" for="{field_input_name}">{field.label}</label>
+                                {field.widget.render(field_input_name, value)}
+                            </div>
+                        '''
+
+                    handled.add(field_name)
+                    handled_global.add(field_name)
+
                 form_html += '</div>'  # end .group-wrapper
 
             form_html += """
@@ -612,6 +664,7 @@ def get_component_form_update(request, component_id, content_id):
 
     except Exception as e:
         return JsonResponse({'success': False, 'error': f"Error loading form: {str(e)}"})
+
 
 @login_required
 def view_component_form(request, component_id, content_id):
