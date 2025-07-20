@@ -333,7 +333,8 @@ document.addEventListener("DOMContentLoaded", function () {
       return new File([blob], 'none.png', { type: 'image/png' });
     };
 
-    document.querySelectorAll('input.single-file-field[type="file"]').forEach(input => {
+    // ✅ Inject dummy image for empty SINGLE content file fields
+    formContainer.querySelectorAll('#singleContentSection input[type="file"]').forEach(input => {
       if (input.files.length === 0) {
         const dt = new DataTransfer();
         dt.items.add(createDummyFile());
@@ -341,6 +342,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
+    // ✅ Already existing logic: inject dummy image for empty GROUP content file fields
     document.querySelectorAll('.group-wrapper').forEach(wrapper => {
       wrapper.querySelectorAll('input[type="file"]').forEach(input => {
         if (input.files.length === 0) {
@@ -353,9 +355,5 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
-
-
-
-
 
 {% endblock %}
