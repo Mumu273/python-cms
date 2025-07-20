@@ -28,6 +28,26 @@
           <input type="hidden" id="project_code_{{ menu.id }}" name="project_code" value="{{ menu.project.project_code|default:'' }}" />
 
           <div class="mb-3">
+            <label for="languageSelect" class="form-label fw-semibold">
+              <i class="fas fa-puzzle-piece me-1"></i>Select language
+            </label>
+            <select class="form-select" id="languageSelect" name="lang" required>
+              <option value="">Choose a language...</option>
+              {% for language in languages %}
+                <option value="{{ language.id }}"
+                  {% if language.id == menu.lang.id %}selected{% endif %}>
+                  {{ language.code }}
+                  {% if language.name %}- {{ language.name|truncatechars:50 }}{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">
+              <i class="fas fa-info-circle me-1"></i>
+              Select the language menu
+            </div>
+          </div>
+
+          <div class="mb-3">
             <label for="menu_title_{{ menu.id }}" class="form-label">Menu Title</label>
             <input
               type="text"
@@ -60,6 +80,35 @@
               <option value="false" {% if not menu.is_published %}selected{% endif %}>Draft</option>
             </select>
           </div>
+          <div class="mb-3">
+            <label for="meta_title" class="form-label">Meta Title</label>
+            <input type="text" class="form-control" id="meta_title" name="meta_title" value="{{ menu.meta_title }}" placeholder="Enter meta title" />
+          </div>
+          <div class="mb-3">
+            <label for="meta_tags" class="form-label">Meta Tags</label>
+            <textarea
+              class="form-control"
+              id="meta_tags"
+              name="meta_tags"
+              rows="4"
+              placeholder=""
+            >{{ menu.meta_tags }}</textarea>
+<!--            <input type="text" class="form-control" id="meta_tags" name="meta_tags" placeholder="Enter meta tags" />-->
+            <small class="text-muted">Press enter, comma, or space after each tag.</small>
+          </div>
+
+          <div class="mb-3">
+            <label for="meta_description" class="form-label" >Meta Description</label>
+            <textarea
+              class="form-control"
+              id="meta_description"
+              name="meta_description"
+              rows="4"
+              placeholder="Enter Meta Description"
+              >{{ menu.meta_description }}</textarea>
+<!--            <input type="text" class="form-control" id="meta_description" name="meta_description" placeholder="Enter meta description" />-->
+          </div>
+
           <div class="d-flex justify-content-end">
             <button
               type="button"

@@ -146,7 +146,7 @@
         </td>
       </tr>
       <!-- Include update modal for each menu -->
-      {% with menu=menu project=project %}
+      {% with menu=menu project=project languages=languages %}
         {% include 'partials/modals/update_menu_modal.html' %}
         {% include 'partials/modals/delete_menu_modal.html' %}
       {% endwith %}

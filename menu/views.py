@@ -86,6 +86,7 @@ def add_menu_view(request, project_id):
 @login_required
 def update_menu_view(request, project_id, menu_id):
     menu = Menu.objects.filter(id=menu_id).first()
+    languages = Language.objects.all()
     if not menu:
         messages.error(request, "Menu does not exist.")
     project = Project.objects.filter(id=menu.project.id).first()
@@ -93,7 +94,19 @@ def update_menu_view(request, project_id, menu_id):
         messages.error(request, "Project does not exist.")
 
     if request.method == 'POST':
-        form = MenuForm(request.POST, request.FILES, instance=menu)
+        meta_tags_to_save = ""
+        meta_tags_str = request.POST.get("meta_tags", None)
+        if meta_tags_str:
+            meta_tags = json.loads(meta_tags_str)
+        else:
+            meta_tags = []
+        for item in meta_tags:
+            meta_tags_to_save += f"{item["value"]}, "
+
+        request_data = request.POST.copy()
+        request_data["meta_tags"] = meta_tags_to_save
+
+        form = MenuForm(request_data, request.FILES, instance=menu)
         if form.is_valid():
             menu = form.save(commit=False)
             menu.project = project
@@ -110,7 +123,7 @@ def update_menu_view(request, project_id, menu_id):
             # Form validation errors
             error_msg = "Menu could not be updated."
             for field, errors in form.errors.items():
-                error_msg += f" {''.join(errors)}"
+                error_msg += f"{field} {''.join(errors)}"
 
             messages.error(request, error_msg)
             return redirect('menu_list', project_id=project.id)
@@ -118,7 +131,7 @@ def update_menu_view(request, project_id, menu_id):
         form = MenuForm(instance=menu)
 
     # For GET requests, redirect to menu list
-    return render(request, 'partials/modals/update_menu_modal.html', {'form': form, 'project': project})
+    return render(request, 'partials/modals/update_menu_modal.html', {'form': form, 'project': project, 'menu':menu, 'languages': languages})
 
 
 @login_required
