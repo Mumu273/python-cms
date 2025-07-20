@@ -20,6 +20,16 @@
     box-shadow: none !important;
   }
 
+  .tagify__input::placeholder {
+    opacity: 1 !important;
+    transition: opacity 0.2s ease !important;
+  }
+
+  .tagify__input:focus::placeholder,
+  .tagify.tagify--focus .tagify__input::placeholder {
+    opacity: 0 !important;
+  }
+
   .tagify__tag {
     background-color: #003366 !important;
     color: white !important;
@@ -134,13 +144,27 @@
 
           <div class="mb-3">
             <label for="meta_tags" class="form-label">Meta Tags</label>
-            <input type="text" class="form-control" id="meta_tags" name="meta_tags" placeholder="Enter meta tags" />
+            <textarea
+              class="form-control"
+              id="meta_tags"
+              name="meta_tags"
+              rows="4"
+              placeholder=""
+            ></textarea>
+<!--            <input type="text" class="form-control" id="meta_tags" name="meta_tags" placeholder="Enter meta tags" />-->
             <small class="text-muted">Press enter, comma, or space after each tag.</small>
           </div>
 
           <div class="mb-3">
             <label for="meta_description" class="form-label">Meta Description</label>
-            <input type="text" class="form-control" id="meta_description" name="meta_description" placeholder="Enter meta description" />
+            <textarea
+              class="form-control"
+              id="meta_description"
+              name="meta_description"
+              rows="4"
+              placeholder="Enter Meta Description"
+              ></textarea>
+<!--            <input type="text" class="form-control" id="meta_description" name="meta_description" placeholder="Enter meta description" />-->
           </div>
 
           <div class="d-flex justify-content-end">
