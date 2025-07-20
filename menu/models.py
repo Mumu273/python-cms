@@ -11,6 +11,10 @@ class Menu(BaseModel):
     menu_title = models.CharField(max_length=255, blank=True, null=True)
     menu_slug = models.SlugField(max_length=255, unique=True, blank=True, null=True)
     is_published = models.BooleanField(default=True)
+    meta_title = models.CharField(max_length=255, blank=True, null=True)
+    meta_description = models.TextField(blank=True, null=True)
+    meta_tags = models.TextField(blank=True, null=True)
+
 
     def save(self, *args, **kwargs):
         if not self.menu_slug:  # Generate the slug if it doesn't exist

@@ -18,12 +18,6 @@ class BaseModel(Model):
     created_at = DateTimeField(auto_now_add=True)
     updated_at = DateTimeField(auto_now=True)
 
-    # SEO Meta data
-    meta_title = CharField(max_length=255, blank=True, null=True)
-    meta_description = TextField(blank=True, null=True)
-    meta_tags = TextField(blank=True, null=True)
-
-
     # Manager
     objects = Manager()
     active_objects = ActiveManager()
