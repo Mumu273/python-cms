@@ -4,10 +4,12 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.urls import reverse
 
+from language.models import Language
 from project.models import Project
 from .models import Menu
 from .forms import MenuForm
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+import json
 
 @login_required
 def menu_list_view(request, project_id):
@@ -15,6 +17,7 @@ def menu_list_view(request, project_id):
     menu_qs = Menu.objects.filter(project=project)
     model_name = "Menu"
     show_trash = request.GET.get('show') == 'trash'
+    languages = Language.objects.all()
     if not show_trash:
         menu_qs = menu_qs.filter(is_active=True)
     else:
@@ -33,16 +36,30 @@ def menu_list_view(request, project_id):
         "menus": menu_qs,
         "project": project,
         "show_trash": show_trash,
-        "model_name": model_name
+        "model_name": model_name,
+        "languages": languages
     }
     return render(request, "menus/menu_list.html", context)
 
 @login_required
 def add_menu_view(request, project_id):
     project = get_object_or_404(Project, id=project_id)
+    languages = Language.objects.all()
 
     if request.method == 'POST':
-        form = MenuForm(request.POST, request.FILES)
+        meta_tags_to_save = ""
+        meta_tags_str = request.POST.get("meta_tags", None)
+        if meta_tags_str:
+            meta_tags = json.loads(meta_tags_str)
+        else:
+            meta_tags = []
+        for item in meta_tags:
+            meta_tags_to_save += f"{item["value"]}, "
+
+        request_data = request.POST.copy()
+        request_data["meta_tags"] = meta_tags_to_save
+
+        form = MenuForm(request_data, request.FILES)
         if form.is_valid():
             menu = form.save(commit=False)
             menu.project = project
@@ -59,11 +76,11 @@ def add_menu_view(request, project_id):
             # Form validation errors
             for field, errors in form.errors.items():
                 for error in errors:
-                    messages.error(request, f"{error}")
+                    messages.error(request, f"{field} {error}")
             return redirect('menu_list', project_id=project_id)
 
     # For GET requests, redirect to menu list
-    return redirect('menu_list', project_id=project_id)
+    return redirect('menu_list', project_id=project_id, languages=languages)
 
 
 @login_required

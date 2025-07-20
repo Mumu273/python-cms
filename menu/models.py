@@ -5,9 +5,14 @@ from abstract.base_model import BaseModel
 from external.enums import MenuStatus
 from django.utils.text import slugify
 from django.core.exceptions import ValidationError
+from language.models import Language
+
+def get_language():
+    return Language.objects.filter(code="en").first().id
 
 class Menu(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, blank=True, null=True)
+    lang = models.ForeignKey(Language, on_delete=models.CASCADE, default=get_language)
     menu_title = models.CharField(max_length=255, blank=True, null=True)
     menu_slug = models.SlugField(max_length=255, unique=True, blank=True, null=True)
     is_published = models.BooleanField(default=True)

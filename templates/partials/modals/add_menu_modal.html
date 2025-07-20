@@ -116,6 +116,26 @@
       <div class="modal-body">
         <form action="/menus/{{ project.id }}/add_menu/" method="POST" enctype="multipart/form-data">
           {% csrf_token %}
+          <div class="mb-3">
+            <label for="languageSelect" class="form-label fw-semibold">
+              <i class="fas fa-puzzle-piece me-1"></i>Select language
+            </label>
+            <select class="form-select" id="languageSelect" name="lang" required>
+              <option value="">Choose a language...</option>
+              {% for language in languages %}
+                <option value="{{ language.id }}">
+                  {{ language.code }}
+                  {% if language.name %}
+                    - {{ language.name|truncatechars:50 }}
+                  {% endif %}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">
+              <i class="fas fa-info-circle me-1"></i>
+              Select the language menu
+            </div>
+          </div>
           <input type="hidden" id="project_code" name="project_code" value="{{ project.project_code|default:'in' }}" />
 
           <div class="mb-3">
