@@ -17,6 +17,10 @@ def login_view(request):
         
         if user is not None:
             login(request, user)
+            if not request.POST.get("remember"):
+                request.session.set_expiry(0)
+            else:
+                request.session.set_expiry(60*60*24*30)
             messages.success(request, f'Welcome back, {user.username}!')
             return redirect('dashboard')
         else:
