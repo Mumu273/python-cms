@@ -1,4 +1,4 @@
-# Bulipe Tech 
+# CMS
 
 ## Features
 
@@ -44,3 +44,4 @@
     touch .env
     ```
     Note: Use the env_example file to correctly configure the environment variables in your .env file.
+
