@@ -57,7 +57,7 @@ INSTALLED_LIBRARIES = [
     "rest_framework",
     "corsheaders",
     "drf_spectacular",
-    "rest_framework_simplejwt.token_blacklist",
+    # "rest_framework_simplejwt.token_blacklist",
     "django_ckeditor_5",
 ]
 
@@ -143,8 +143,8 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework.authentication.BasicAuthentication",
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "authentication.auth_backend.ProjectJWTAuthentication",
+        # "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # "authentication.auth_backend.ProjectJWTAuthentication",
     ),
 }
 
@@ -178,7 +178,7 @@ LOGIN_URL = '/login/'
 AUTHENTICATION_BACKENDS = [
     'authentication.email_backend.EmailBackend',
     'django.contrib.auth.backends.ModelBackend',
-    'authentication.auth_backend.ProjectJWTAuthentication',
+    # 'authentication.auth_backend.ProjectJWTAuthentication',
 ]
 
 
@@ -240,7 +240,7 @@ CKEDITOR_CONFIGS = {
 
 # Spectacular settings for API schema generation
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Bulipe",
+    "TITLE": "CMS",
     "DESCRIPTION": "A fine product built with Django",
     "VERSION": "1.0.0",
     "SWAGGER_UI_SETTINGS": {

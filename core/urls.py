@@ -40,7 +40,7 @@ urlpatterns = (
         path("admin/", admin.site.urls),
         # Include authentication URLs
         path("", include('authentication.urls')),
-        path("jwt_auth/", include('authentication.jwt_auth_urls')),
+        # path("jwt_auth/", include('authentication.jwt_auth_urls')),
         path("projects/", include('project.urls')),
         path("menus/<uuid:project_id>/", include('menu.urls')),
         path("components/", include('component.urls')),

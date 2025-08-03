@@ -54,7 +54,7 @@ def add_menu_view(request, project_id):
         else:
             meta_tags = []
         for item in meta_tags:
-            meta_tags_to_save += f"{item["value"]}, "
+            meta_tags_to_save += f"{item['value']}, "
 
         request_data = request.POST.copy()
         request_data["meta_tags"] = meta_tags_to_save
@@ -101,7 +101,7 @@ def update_menu_view(request, project_id, menu_id):
         else:
             meta_tags = []
         for item in meta_tags:
-            meta_tags_to_save += f"{item["value"]}, "
+            meta_tags_to_save += f"{item['value']}, "
 
         request_data = request.POST.copy()
         request_data["meta_tags"] = meta_tags_to_save

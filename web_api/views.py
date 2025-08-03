@@ -1,6 +1,8 @@
 from django.shortcuts import render
 
 from rest_framework.viewsets import ReadOnlyModelViewSet
+
+from external.swagger.swagger_query_params import set_query_params
 from project.models import Project
 from .serializers import ProjectSerializer
 from rest_framework import status
@@ -14,8 +16,6 @@ class ProjectAPIView(ReadOnlyModelViewSet):
     model_class = Project
     queryset = model_class.objects.all()
     serializer_class = ProjectSerializer
-    permission_classes = [IsProjectAuthenticated]
-    authentication_classes = [ProjectJWTAuthentication]
     lookup_field = 'id'
 
     def get_queryset(self):
@@ -27,13 +27,23 @@ class ProjectAPIView(ReadOnlyModelViewSet):
         serializer_class = ProjectSerializer
         return serializer_class
 
+    @extend_schema(
+        parameters=set_query_params(
+            'list', [
+                {"name": 'project_code', 'description': 'Enter project code'}
+            ])
+    )
+
     def list(self, request, *args, **kwargs):
-        project_id = getattr(request.user, 'project_id', None)
         queryset = self.get_queryset()
-        obj = queryset.filter(id=project_id).first()
+        obj = queryset.filter(project_code=request.query_params.get('project_code')).first()
         serializer_class = self.get_serializer_class()
-        data = {
-            obj.project_code: serializer_class(obj, many=False, context={'request': self.request}).data
-        }
+
+        if obj:
+            data = {
+                obj.project_code: serializer_class(obj, many=False, context={'request': self.request}).data
+            }
+        else:
+            data = {}
         return Response(data, status=status.HTTP_200_OK)
 
